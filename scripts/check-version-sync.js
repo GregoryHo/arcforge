@@ -43,6 +43,15 @@ function regexExtract(content, re) {
   return match ? match[1] : null;
 }
 
+// Every match of a global regex, collapsed to one version when they agree.
+// Disagreeing matches are reported as all of them, which never equals the
+// canonical version, so the drift fails with every tag named.
+function samePins(content, re) {
+  const found = [...new Set([...content.matchAll(re)].map((m) => m[1]))];
+  if (found.length === 0) return null;
+  return found.join(', ');
+}
+
 // Non-canonical locations to verify against the canonical version. Mirrors the
 // 9-location table in the releasing skill's SKILL.md (canonical baseline + 8 others).
 // `package-lock.json` is intentionally excluded — SKILL.md documents it as
@@ -67,6 +76,14 @@ const LOCATIONS = [
   {
     file: 'README.md',
     extract: (c) => regexExtract(c, /badge\/version-([0-9][^-]*)-/),
+  },
+  // The Codex install's CLI step pins a release tag (`npm install -g
+  // github:GregoryHo/arcforge#vX.Y.Z`), once under install and once under
+  // updating. A stale tag installs an older CLI than the skills it serves.
+  {
+    file: 'README.md',
+    label: 'README.md (Codex CLI install tag)',
+    extract: (c) => samePins(c, /github:GregoryHo\/arcforge#v(\d+\.\d+\.\d+)/g),
   },
   {
     file: 'website/page/hero.jsx',
@@ -121,8 +138,9 @@ function main() {
   const rows = [{ file: `${CANONICAL_FILE} (canonical)`, version: canonical, ok: true }];
   const problems = [];
 
-  for (const { file, extract } of LOCATIONS) {
-    const { status, version, error } = readVersion(file, extract);
+  for (const { file: filePath, label, extract } of LOCATIONS) {
+    const file = label || filePath;
+    const { status, version, error } = readVersion(filePath, extract);
     if (status === 'ok') {
       const ok = version === canonical;
       rows.push({ file, version, ok });
