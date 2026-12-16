@@ -1483,6 +1483,41 @@ assert_eq \
   "$(ow_storm status)"
 
 # ─────────────────────────────────────────────
+# MK-T1: one daemon where mkdir is not exclusive
+# ─────────────────────────────────────────────
+# uutils coreutils before 0.11.0, the mkdir Ubuntu 26.04 ships, refuses a
+# directory that exists when it is called but reports success when mkdir(2)
+# fails on one that appeared during the call. Two starts racing for the lock or
+# for a reclaim reservation can then both believe they made it. The stub below
+# behaves the same way and holds that window open for 0.3 s, so every start in
+# a round lands in it instead of one in hundreds.
+
+echo ""
+echo "=== MK-T1: one daemon where mkdir is not exclusive ==="
+
+TMPDIR_MK=$(mktemp -d)
+trap 'rm -rf "$TMPDIR_UP" "$TMPDIR_LR" "$TMPDIR_NP" "$TMPDIR_OW" "$TMPDIR_MK"' EXIT
+MK_BIN="${TMPDIR_MK}/bin"
+mkdir -p "$MK_BIN"
+cat > "${MK_BIN}/mkdir" <<EOF
+#!/usr/bin/env bash
+[ "\$1" = -p ] && exec $(command -v mkdir) "\$@"
+[ -e "\${!#}" ] && { echo "mkdir: \${!#}: File exists" >&2; exit 1; }
+sleep 0.3
+$(command -v mkdir) "\$@" 2>/dev/null || [ -d "\${!#}" ]
+EOF
+chmod +x "${MK_BIN}/mkdir"
+
+assert_eq \
+  "MK-T1: ${LR_STARTS} concurrent starts with no lock leave one daemon, every round" \
+  "$LR_ONE" \
+  "$(PATH="${MK_BIN}:${PATH}" TMPDIR_LR="$TMPDIR_MK" lr_race clean)"
+assert_eq \
+  "MK-T1: ${LR_STARTS} concurrent starts against a stale lock leave one daemon, every round" \
+  "$LR_ONE" \
+  "$(PATH="${MK_BIN}:${PATH}" TMPDIR_LR="$TMPDIR_MK" lr_race stale)"
+
+# ─────────────────────────────────────────────
 # ZB-T1: a lock held by a zombie is stale
 # ─────────────────────────────────────────────
 # A daemon that exited but was never reaped (a container whose PID 1 does not
@@ -1495,7 +1530,7 @@ echo ""
 echo "=== ZB-T1: a zombie lock holder is not live ==="
 
 TMPDIR_ZB=$(mktemp -d)
-trap 'rm -rf "$TMPDIR_UP" "$TMPDIR_LR" "$TMPDIR_NP" "$TMPDIR_OW" "$TMPDIR_ZB"' EXIT
+trap 'rm -rf "$TMPDIR_UP" "$TMPDIR_LR" "$TMPDIR_NP" "$TMPDIR_OW" "$TMPDIR_MK" "$TMPDIR_ZB"' EXIT
 
 # A lock under home $1 whose PID is a zombie: the child of a process that
 # exec'd into a sleep and so never reaps it. Prints the reaping parent's PID.
