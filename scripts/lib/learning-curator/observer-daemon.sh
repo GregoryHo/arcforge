@@ -55,6 +55,16 @@ CLAIM_WINDOW_SECS=60
 # counts as abandoned too, or it would hold for the size of the jump.
 CLAIM_CLOCK_SKEW_SECS=10
 
+# Create directory $1 for exactly one of the processes racing for it. mkdir's
+# exit status alone does not decide that: uutils coreutils before 0.11.0, the
+# mkdir Ubuntu 26.04 ships, reports success when its mkdir(2) fails on a
+# directory another process created during the call. The winner is whoever then
+# creates the `claimed` file inside, which noclobber opens with O_EXCL.
+make_exclusive_dir() {
+  mkdir "$1" 2>/dev/null || return 1
+  (set -C; : > "$1/claimed") 2>/dev/null
+}
+
 # The lock records which copy of this script holds it, so a daemon left running
 # from the previous plugin version can be told apart (replace_foreign_daemon).
 # The script goes in before the PID: a contender that can read the PID can read
@@ -144,7 +154,7 @@ claim_window_expired() {
 
 acquire_lock() {
   clean_lock_leftovers
-  if mkdir "$LOCK_DIR" 2>/dev/null; then
+  if make_exclusive_dir "$LOCK_DIR"; then
     claim_lock
     return 0
   fi
@@ -176,7 +186,7 @@ acquire_lock() {
 # "none".
 reclaim_stale_lock() {
   release_stale_lock "$1" || return 1
-  if mkdir "$LOCK_DIR" 2>/dev/null; then
+  if make_exclusive_dir "$LOCK_DIR"; then
     claim_lock
     return 0
   fi
@@ -193,7 +203,7 @@ reclaim_stale_lock() {
 # contender that died holding it cannot block reclaims for good.
 release_stale_lock() {
   local stale_id="$1"
-  mkdir "${LOCK_DIR}.reclaim.${stale_id}" 2>/dev/null || return 1  # another start has it
+  make_exclusive_dir "${LOCK_DIR}.reclaim.${stale_id}" || return 1  # another start has it
   # Only a holder of this reservation, a start claiming a free path, or the
   # holder's own exit changes a lock, so it is still the lock classified —
   # unless it was removed and a new start took its place meanwhile. Check once
