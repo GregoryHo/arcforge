@@ -734,7 +734,7 @@ function Platforms({
     name: 'Codex CLI',
     tag: 'SKILLS ONLY',
     cmd: ['codex plugin marketplace add GregoryHo/arcforge', 'codex plugin add arcforge@arcforge-dev'],
-    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, and those steps fail with command not found: Codex does not put a plugin\u2019s bin/ on PATH. Hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
+    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. Hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
   }, {
     name: 'Node.js',
     tag: 'THAT IS ALL',
@@ -1208,7 +1208,7 @@ function Install({
       color: t.brass,
       fontFamily: 'monospace'
     }
-  }, "arcforge"), " CLI report command not found there, and hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code."))));
+  }, "arcforge"), " CLI need it installed with npm first (the README has the line), and hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code."))));
 }
 
 // ─── Footer ───

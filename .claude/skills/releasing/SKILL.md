@@ -217,6 +217,7 @@ The authoritative set is `CANONICAL_FILE` plus `LOCATIONS` in `scripts/check-ver
 | `.claude-plugin/marketplace.json` | `plugins[0].version` |
 | `.codex-plugin/plugin.json` | top-level `"version"` field (Codex CLI's manifest — mirrors the canonical one) |
 | `README.md` | version badge URL (shields.io, near line 3) |
+| `README.md` | the Codex CLI install tag, `github:GregoryHo/arcforge#vX.Y.Z`, under *Codex CLI* and under *Updating* |
 | `website/page/hero.jsx` | hero version label (`vX.Y.Z` near top of component) |
 | `website/page/sections.jsx` | footer line (`MIT · vX.Y.Z · By ...`) |
 | `website/page/hero.js` | babel build artifact — regenerate, do not hand-edit |

@@ -132,10 +132,14 @@ What each target gets is not symmetric, and that asymmetry is the contract:
   which Codex offers. Hooks go further than "do not run": the registry is named
   `hooks/claude-code.json` precisely so Codex's hook auto-discovery cannot see
   it, and `check:hooks` keeps it that way.
-- **The D9 bare-`arcforge` boundary is Claude Code's.** Codex does not put a
-  plugin's `bin/` on PATH (spike-verified), so on Codex the CLI-backed skills
-  report `command not found` rather than silently misbehaving. D1/D9 do not
-  bend for this: a skill still never builds a path to the engine.
+- **The D9 bare-`arcforge` boundary holds on both hosts; only the install
+  differs.** Codex does not put a plugin's `bin/` on PATH (spike-verified), so
+  the Codex install adds a global `npm install -g` of the same tagged release,
+  which puts the bare `arcforge` on PATH there too (D-070). Without that step
+  the CLI-backed skills report `command not found` rather than silently
+  misbehaving. D1/D9 do not bend for this: a skill still never builds a path to
+  the engine, and the fix for a missing CLI is always the install, never skill
+  prose.
 
 Details and rationale: `.claude/rules/plugin.md` (the manifest pair) and
 `product/specs/codex-harness.md` (why the boundary sits here).

@@ -179,7 +179,9 @@ subprocess CLI (D1), never by injected environment. Don't introduce one.
 `${CLAUDE_PLUGIN_ROOT}` is a **hooks-only** variable — spike-verified UNSET in
 skill-triggered Bash. The skill → engine boundary is the bare `arcforge` CLI
 (D9): Claude Code adds every loaded plugin's `bin/` to PATH, and `bin/arcforge`
-is the shim to `scripts/cli.js` (D1, see `.claude/rules/architecture.md`).
+is the shim to `scripts/cli.js` (D1, see `.claude/rules/architecture.md`). On
+Codex, which adds no plugin `bin/`, the global npm install of the same release
+supplies the command (`package.json` `bin` → `scripts/cli.js`; D-070).
 
 ## Plugin Directory Layout
 
@@ -201,5 +203,8 @@ is the shim to `scripts/cli.js` (D1, see `.claude/rules/architecture.md`).
   what a marketplace install copies (see the Codex manifest pair above)
 - Claude Code: GitHub marketplace (`claude plugin install arcforge@arcforge-dev`)
 - Codex CLI: `codex plugin marketplace add GregoryHo/arcforge` then
-  `codex plugin add arcforge@arcforge-dev`
+  `codex plugin add arcforge@arcforge-dev`, then
+  `npm install -g github:GregoryHo/arcforge#vX.Y.Z` for the CLI (D-070). arcforge
+  is not on the npm registry; the GitHub tag is what pins the CLI to the plugin
+  release, and `check:versions` gates the README's two copies of that tag
 - Plugin scopes: `user` (default), `project`, `local`, `managed`

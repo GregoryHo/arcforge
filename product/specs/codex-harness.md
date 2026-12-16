@@ -1,11 +1,11 @@
 # codex-harness — spec
 
-> Status: shipped v6.2.0 · [ROADMAP](../ROADMAP.md)
+> Status: shipped v6.2.0 · extended by 6.6.1 (next) · [ROADMAP](../ROADMAP.md)
 > Living document — keep in sync with the shipped behavior; record the *why* of any
 > change in the ROADMAP Decision Log.
 > Tracks: `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`,
 > `.claude-plugin/plugin.json`, `hooks/claude-code.json`,
-> `skills/core/*/agents/openai.yaml`,
+> `skills/core/*/agents/openai.yaml`, `package.json` (`bin`),
 > `scripts/check-version-sync.js`, `scripts/check-hooks-schema.js`
 
 ## Purpose
@@ -26,7 +26,7 @@ whole and fails halfway through a workflow.
   documented to users.
 - **Out of scope:** porting hooks, learning, eval, or the loop to Codex
   (`codex-hooks-adapter` and `harness-neutral-model-runner` are Backlog wishes);
-  getting the `arcforge` CLI onto Codex's PATH (`codex-cli-on-path`); narrowing
+  publishing the CLI to the npm registry, which B-3a does not need; narrowing
   what the Codex install copies — a local marketplace install copies the whole
   source tree and no `files`-style filter is known to gate it; the skills
   themselves, which are [skill-system](skill-system.md)'s, and the CLI contract
@@ -98,12 +98,39 @@ whole and fails halfway through a workflow.
   policy: `command -v <plugin bin>` was empty both times, and the same turn's
   `PATH` dump carried no Codex plugin `bin/` entry while the Claude Code plugin
   `bin/` directories inherited from the parent shell were plainly visible in it.
-  On Codex the engine-free skills work in full; the CLI-backed ones load and
-  read correctly but report `command not found` at their first engine step.
-  That failure is loud and located, which is the accepted cost — the
-  alternative, a skill that constructs its own path to the engine, would break
-  the black-box boundary that makes the engine safe to change (D1/D9 in
-  `.claude/rules/architecture.md`).
+  The engine-free skills work in full without it; the CLI-backed ones load and
+  read correctly but, until B-3a's install step has run, report
+  `command not found` at their first engine step. That failure stays loud and
+  located: the alternative, a skill that constructs its own path to the engine,
+  would break the black-box boundary that makes the engine safe to change
+  (D1/D9 in `.claude/rules/architecture.md`), so no skill carries a fallback.
+- **B-3a On Codex the CLI is an install step, not a plugin component.** From
+  6.6.1 the Codex install path carries a third line,
+  `npm install -g github:GregoryHo/arcforge#v<version>`, which installs the
+  same tagged tree as a global npm package. `package.json`'s `bin` maps
+  `arcforge` to `scripts/cli.js`, so npm links the bare command into its global
+  `bin/`, which every Codex shell inherits; skills keep calling the bare
+  `arcforge` and nothing under `skills/` knows which host supplied it (D-070).
+  arcforge is not on the npm registry, so the GitHub tag is the version pin: the
+  README carries it twice (install and update), and `npm run check:versions`
+  fails when either copy drifts from the canonical version.
+
+  Verified 2026-12-16 on codex-cli 0.178.0 with the 6.6.0 plugin installed: for
+  each of the eight CLI-backed skills, one `codex exec` turn naming the skill
+  ran that skill's engine command with every Claude Code plugin `bin/` stripped
+  from `PATH`. Without the install, eight of eight exited 127 with
+  `command not found: arcforge`; with `v6.6.0` installed by `npm install -g`
+  into a prefix whose `bin/` was on `PATH`, eight of eight resolved to that
+  `bin/arcforge` and reached the engine — six exited 0, and `loop` and
+  `eval ab`, run without their required arguments, exited 1 on the engine's own
+  usage error.
+
+  A global install is visible to every host on that machine. Claude Code adds
+  its plugin `bin/` *after* the inherited `PATH`, so with both present the npm
+  copy wins there too — observed on Claude Code 2.1.348, where the same
+  command resolved to the plugin's `bin/arcforge` without the npm prefix on
+  `PATH` and to the npm copy with it. At matching tags the two are the same
+  tree. A stale tag is the Residual in B-8.
 - **B-4 Version parity is a gate, not a habit.** `.codex-plugin/plugin.json`
   carries its own `version`, so it is the ninth row in
   `npm run check:versions` and a bump that misses it fails CI. The Codex
@@ -115,12 +142,13 @@ whole and fails halfway through a workflow.
 - **B-5 Two install paths, both first-class.** Claude Code:
   `/plugin marketplace add GregoryHo/arcforge` then
   `/plugin install arcforge@arcforge-dev`. Codex: `codex plugin marketplace add`
-  on the same repo, then `codex plugin add arcforge@arcforge-dev`. Neither is a
+  on the same repo, then `codex plugin add arcforge@arcforge-dev`, then the CLI
+  install of B-3a; updating on Codex repeats that last line at the new tag. Neither is a
   footnote on the other; the README documents both, and the release audit checks
   both.
 - **B-6 The boundary is documented before install, not discovered after.** The
-  README's Codex section names which skills work fully, which degrade to
-  `command not found`, which subsystems do not run at all, and how a skill is
+  README's Codex section names which skills work fully, which need the CLI
+  install of B-3a and report `command not found` without it, which subsystems do not run at all, and how a skill is
   actually reached on each host — a `/arcforge:<name>` slash command on Claude
   Code, the composer's `$` mention picker on Codex, which has no slash commands for
   skills. The router carries that same per-host note below its Skill Map, whose
@@ -157,10 +185,17 @@ whole and fails halfway through a workflow.
   decision to record, not a directory to add.
 - **B-8 The boundary does not move in 6.2.0.** Each item below stays where
   D-013 drew it, as a Residual here with its wish left in the Backlog (D-039):
-  - Residual: the eight CLI-backed skills keep reporting `command not found` on
-    Codex (B-3) — a skill-relative engine path would break D1/D9, and a
-    SessionStart-hook route would re-open the discovery guard of B-2
-    (`codex-cli-on-path`).
+  - Closed in 6.6.1 by D-070: the eight CLI-backed skills reporting
+    `command not found` on Codex (B-3). Neither route this item named was
+    taken — a skill-relative engine path would break D1/D9, and a
+    SessionStart-hook route would re-open the discovery guard of B-2 — the CLI
+    is installed instead (B-3a). What remains is the install's own Residual:
+    the plugin and the npm CLI are upgraded by two commands, nothing checks
+    that the installed tags match, and on a machine with both hosts a stale npm
+    tag also serves Claude Code's skills an older CLI (B-3a). And the command
+    resolving does not move the Claude Code-only subsystems: `arcforge learn`,
+    `eval` and `loop` run on Codex but capture nothing from its sessions, and
+    `eval` and `loop` still spawn `claude`, item four below.
   - Residual: the hooks get no Codex-native implementation and do not run there
     (B-2) — blocked on ownership and trust, not on protocol
     (`codex-hooks-adapter`).
@@ -218,5 +253,8 @@ unless a bullet names a later version:
   renamed out of Codex's discovery path.
 - **D-039** — the boundary stays where D-013 drew it for 6.2.0; each open item
   is a Residual here and a wish in the backlog (B-2, B-3, B-6, B-7, B-8).
+- **D-070** — 6.6.1 puts the CLI on Codex's `PATH` with a global npm install of
+  the release tag, leaving D1/D9 and every skill unchanged (B-3, B-3a, B-5, B-6,
+  B-8).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).
