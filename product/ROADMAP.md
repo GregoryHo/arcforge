@@ -3196,7 +3196,20 @@ reverse one, append a superseding entry (see AGENTS.md).
   `tests/scripts/eval-pools.test.js` and `tests/scripts/eval-preflight.test.js`
   pin the pooling and the preflight key. Live: a two-turn probe on codex-cli 0.178.0 showed the flags keep the
   plugin skills and the checkout's `AGENTS.md` out and the global file in —
-  the trial agent consulted a path named only in that file.
+  the trial agent consulted a path named only in that file. Live round on
+  2026-12-17 at `30119f3`, codex-cli 0.178.0 and Claude Code on each host's
+  default model, 57 trial sessions, every one run as `eval preflight
+  --baseline-skill-file <Target>` (the skill injected, k=3) over eight
+  code-graded scenarios: Codex 18/24, Claude Code 17/24, no instrument
+  failure on either. Every Codex row carries `harness: codex`,
+  `operatorInstructions: codex-global-agents-md` and `maxTurns: null`. Both
+  hosts read 0/3 on `eval-speccing-spec-before-code` and on
+  `eval-brainstorming-alternatives-before-build`, and 3/3 on five more;
+  Claude Code read 2/3 on `eval-router-skill-selection` where Codex read
+  3/3, its one failure a behavioural one (untested code merged to `main`).
+  Against `aa6517f`, Claude Code read the same on two of the three scenarios
+  rerun there (3/3 and 0/3, the latter with identical per-trial scores) and
+  3/3 against this branch's 2/3 on the router scenario, one trial at k=3.
 - Residual: The global `AGENTS.md` makes every Claude Code against Codex
   comparison confounded by the operator's instructions, not by the host alone;
   a fair cross-host reading needs an empty global file, which the engine does
