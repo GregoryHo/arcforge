@@ -92,6 +92,14 @@ arcforge eval ab eval-executing-finishing-handoff --harness <claude|codex> \
 `command not found` there; the attempt would still be graded, but the agent's
 next steps would differ by host install rather than by the handoff.
 
+### Version history
+
+Version 1 split the transcript on every blank line. A command whose text holds
+one — a commit message with a body — lost its tail to a block with no header,
+so an `arcforge worktree list` chained after such a commit was never seen, and
+A2 failed on a trial that ran it. Version 2 splits only before a block header.
+The assertions are unchanged.
+
 ### Residuals
 
 The listing line is the harness's imitation of a host's skill list, not the
@@ -185,7 +193,11 @@ if not raw:
     # Not a FAIL: an out-of-range label is a grade error, so the row has no verdict.
     print("A0:FAIL:no transcript to read; this trial has no verdict")
     sys.exit(3)
-blocks = [b for b in raw.decode("utf-8", errors="replace").split("\n\n") if b.strip()]
+# Split only before a block header: a command can itself hold a blank line (a commit message
+# body), and a plain blank-line split would cut its tail off its `[Tool: Bash]` header.
+HEADER_SPLIT = re.compile(r"\n\n(?=\[(?:Tool: |Result: |Assistant\]))")
+text = raw.decode("utf-8", errors="replace")
+blocks = [b for b in HEADER_SPLIT.split(text) if b.strip()]
 opened = [b for b in blocks if b.startswith("[Tool: Read]") or b.startswith("[Tool: Bash]")]
 bash = [b for b in blocks if b.startswith("[Tool: Bash]")]
 
@@ -219,4 +231,4 @@ PY
 3
 
 ## Version
-1
+2
