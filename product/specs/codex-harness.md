@@ -170,13 +170,15 @@ whole and fails halfway through a workflow.
   the single statement buys is measurability: the instruction lives in the one
   file an eval can target.
 
-  **Residual, pre-registered as unmeasured.** Whether a Codex agent actually
-  follows such a handoff is not measured and is not claimed. The eval harness
-  spawns `claude` and has no Codex runner — that is the
-  `harness-neutral-model-runner` Backlog wish — so the evidence on record is
-  Claude-side only: a non-regression A/B of `eval-router-skill-selection` over
-  the edited router, booked in `evals/skill-eval-coverage.md`. The Codex half
-  stays open until a harness can reach that host.
+  **Residual, partly closed by D-072.** Whether a Codex agent follows a
+  slash handoff is now measured once, in an isolated trial: in
+  `eval-executing-finishing-handoff`, `executing`'s `/finishing` handoff, with
+  `finishing` staged and listed beside it, was followed in 3/3 treatment trials
+  on Codex and 3/3 on Claude Code, against 0/3 in either baseline. What stays
+  unmeasured: a session with the plugin installed, where Codex lists the skill
+  as `arcforge:<name>` and the `using` mapping is the only bridge; any handoff
+  other than that one; and the router note's own share, since the trial
+  injects `executing`, not `using`.
 
 ### What this must not become
 
@@ -261,5 +263,7 @@ unless a bullet names a later version:
   B-8).
 - **D-071** — 6.7.0 lets eval trials run on Codex through a runner seam, with
   the plugin's Codex payload unchanged (B-8).
+- **D-072** — the slash handoff is measured on both hosts and kept as written;
+  the notation question stays closed until a measurement says otherwise (B-6).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).

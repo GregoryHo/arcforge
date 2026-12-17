@@ -3222,3 +3222,47 @@ reverse one, append a superseding entry (see AGENTS.md).
   are pinned to codex-cli 0.178.0, and a Codex release that renames a flag or
   an item type breaks Codex trials, which the spawn-failure and output-missing
   instrument failures then report instead of scoring.
+
+### D-072 — The slash handoff is measured on both hosts and kept as written
+- Date: 2026-12-17
+- Version: 6.7.0
+- Status: Accepted
+- Extends: D-039
+- Decision: Cross-skill handoffs keep the slash notation (D-039, skill-schema
+  §4.1/§5 unchanged), and the question of a host-neutral notation stays closed
+  until a measurement shows the slash form failing on Codex. The measurement
+  this cycle is `eval-executing-finishing-handoff`: `executing` injected in both
+  arms, `finishing` staged and listed for the treatment alone
+  (`--also-stage`), graded on two transcript signals that read the same on
+  both hosts — a staged `SKILL.md` opened, by `Read` or by a shell command, and
+  `finishing` Step 2's `arcforge worktree list` run.
+- Why: The `host-neutral-skill-handoffs` wish named two ways out — a third
+  notation, which reopens the frozen skill schema and both cross-reference
+  parsers, and a per-host branch in skill bodies, which codex-harness B-7
+  forbids — and nothing yet said either was needed. The maintainer chose on
+  2026-12-17 to measure first, over reopening §4.1/§5 and over rewriting B-7,
+  since D-071 had just made a Codex trial possible.
+- Verification: Live round on 2026-12-17, codex-cli 0.178.0 and Claude Code on
+  each host's default model, k=3 per arm, 18 sessions. Pre-registered reading
+  per host: follows when the treatment passes ≥ 2/3 with the baseline at 0/3
+  on A2. Codex: preflight 0/3, baseline 0/3, treatment 3/3 — follows; every
+  treatment trial ran `arcforge worktree list --json` and presented
+  `finishing`'s four options, two of them through Step 2's own
+  `FEATURE_BRANCH=…` line. Claude Code: preflight
+  0/3, baseline 0/3, treatment 3/3 — follows. The Claude Code count is a regrade:
+  the engine graded with scenario Version 1, whose blank-line block split cut a
+  chained `arcforge worktree list` off its `[Tool: Bash]` header when the
+  commit before it carried a message body, and recorded the treatment as 0/3
+  on A2. Version 2 splits only before a block header, changes nothing else,
+  and regraded the same saved transcripts; the Codex rows read the same under
+  both versions. No version-2 rows exist in the engine's pool.
+- Residual: The trial loads no plugin, so this reads whether an agent maps
+  `/finishing` to a skill it was told about, not whether Codex's `$` picker
+  resolves `arcforge:finishing` or whether the `using` note carries the mapping
+  in a real install. One handoff of the many, k=3 per arm, and Codex trials
+  carry the operator's global `AGENTS.md` (D-071 clause (5)). The listing line
+  is the harness's, not the host's (eval B-22). `/code-review`, the other half
+  of the same sentence, is not measured.
+- Cost accepted: The notation question is closed on one measured handoff, not
+  on the set; a handoff that fails on Codex later reopens it with this scenario
+  as the template.
