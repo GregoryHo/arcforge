@@ -1,6 +1,6 @@
 # codex-harness — spec
 
-> Status: shipped v6.2.0 · extended by 6.6.1 (next) · [ROADMAP](../ROADMAP.md)
+> Status: shipped v6.2.0 · extended by 6.7.0 (next) · [ROADMAP](../ROADMAP.md)
 > Living document — keep in sync with the shipped behavior; record the *why* of any
 > change in the ROADMAP Decision Log.
 > Tracks: `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`,
@@ -24,8 +24,9 @@ whole and fails halfway through a workflow.
   not; how arcforge's Claude Code hooks are kept out of Codex; the version-parity
   gate across the two manifests; the two install paths; the boundary as
   documented to users.
-- **Out of scope:** porting hooks, learning, eval, or the loop to Codex
-  (`codex-hooks-adapter` and `harness-neutral-model-runner` are Backlog wishes);
+- **Out of scope:** porting hooks, learning, or the loop to Codex
+  (`codex-hooks-adapter` and `runner-seam-learning-loop` are Backlog wishes);
+  how eval trials run on Codex, which is [eval](eval.md) B-23;
   publishing the CLI to the npm registry, which B-3a does not need; narrowing
   what the Codex install copies — a local marketplace install copies the whole
   source tree and no `files`-style filter is known to gate it; the skills
@@ -202,10 +203,12 @@ whole and fails halfway through a workflow.
   - Residual: cross-skill handoffs keep the slash notation, read through the
     router's per-host note (B-6) — a host-neutral spelling reopens the frozen
     skill schema §4.1/§5 (`host-neutral-skill-handoffs`).
-  - Residual: learning's enricher and curator, the eval harness and the loop
-    still spawn `claude` with no runner seam, so none of them reaches Codex —
-    a harness-neutral runner is a prerequisite nobody has scheduled
-    (`harness-neutral-model-runner`).
+  - Partly closed in 6.7.0 by D-071: eval trials can run on Codex through
+    the runner seam ([eval](eval.md) B-23), so a skill's behaviour on Codex
+    can be measured; the measurement runs from the operator's machine and
+    adds nothing to what a Codex install loads, which stays skills only (B-2).
+    Residual: learning's enricher and curator and the loop still spawn
+    `claude` (`runner-seam-learning-loop`).
 
 ## Data / domain model
 
@@ -256,5 +259,7 @@ unless a bullet names a later version:
 - **D-070** — 6.6.1 puts the CLI on Codex's `PATH` with a global npm install of
   the release tag, leaving D1/D9 and every skill unchanged (B-3, B-3a, B-5, B-6,
   B-8).
+- **D-071** — 6.7.0 lets eval trials run on Codex through a runner seam, with
+  the plugin's Codex payload unchanged (B-8).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).

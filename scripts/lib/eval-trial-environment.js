@@ -62,6 +62,10 @@ const FORWARDED = {
   suffixes: ['_PROXY', '_proxy'],
 };
 
+// Forwarded to a Codex trial only (B-23): where Codex keeps its login and how
+// it reaches the OpenAI API. A Claude Code trial never sees them.
+const CODEX_FORWARDED = { names: ['CODEX_HOME'], prefixes: ['OPENAI_'] };
+
 // Dropped whatever the families above say. The model is left out on purpose: a
 // row records the --model flag. The rest belong to the Claude Code session an
 // eval was started from, and no family may ever widen far enough to pass them.
@@ -119,9 +123,15 @@ function withoutTrailingSlash(dir) {
   return normal.length > 1 ? normal.replace(/\/+$/, '') : normal;
 }
 
-function isForwarded(name) {
+function isForwarded(name, harness = 'claude') {
   if (NEVER_FORWARDED.includes(name)) return false;
   if (name.startsWith(MODEL_REMAP.prefix) && name.endsWith(MODEL_REMAP.suffix)) return false;
+  if (
+    harness === 'codex' &&
+    (CODEX_FORWARDED.names.includes(name) ||
+      CODEX_FORWARDED.prefixes.some((prefix) => name.startsWith(prefix)))
+  )
+    return true;
   return (
     FORWARDED.names.includes(name) ||
     FORWARDED.prefixes.some((prefix) => name.startsWith(prefix)) ||
@@ -137,13 +147,14 @@ function namesShimDir(value, projectRoot) {
 }
 
 /**
- * The `claude` a contained trial's session is spawned from: the shim itself, by
- * its full path. Nothing a scenario puts on PATH is consulted for it.
+ * The CLI a contained trial's session is spawned from: the shim itself, by its
+ * full path. Nothing a scenario puts on PATH is consulted for it.
  * @param {string} projectRoot - Project root
- * @returns {string} Absolute path (the file is missing when the operator has no `claude`)
+ * @param {string} [harness='claude'] - `claude` or `codex` (B-23)
+ * @returns {string} Absolute path (the file is missing when the operator has no such CLI)
  */
-function claudeShim(projectRoot) {
-  return path.join(path.resolve(projectRoot), SHIM_DIR, 'claude');
+function sessionShim(projectRoot, harness = 'claude') {
+  return path.join(path.resolve(projectRoot), SHIM_DIR, harness);
 }
 
 /**
@@ -180,11 +191,15 @@ function resolveOnPath(name, pathValue, skipDir) {
  * ~/.local/bin and node into a version manager's bin, and both hold whatever
  * else the operator installed there (uv, global npm CLIs), which would come
  * along and could not be taken away without taking `claude` with it.
+ * A Codex trial also gets a `codex` link, and only it: the link is removed
+ * again for a Claude Code trial, so the Claude shim set is the one before
+ * 6.7.0 (B-23).
  * @param {string} binDir - Shim directory (created when missing)
  * @param {string} [pathValue] - The parent's PATH, searched for `claude` and `python3`
+ * @param {string} [harness='claude'] - Which CLI the trial runs on
  * @returns {string} binDir
  */
-function ensureToolShims(binDir, pathValue) {
+function ensureToolShims(binDir, pathValue, harness = 'claude') {
   ensureDir(binDir);
   const nodeDir = path.dirname(process.execPath);
   const tools = {
@@ -193,6 +208,7 @@ function ensureToolShims(binDir, pathValue) {
     npm: path.join(nodeDir, 'npm'),
     npx: path.join(nodeDir, 'npx'),
     python3: resolveOnPath('python3', pathValue, binDir),
+    codex: harness === 'codex' ? resolveOnPath('codex', pathValue, binDir) : undefined,
   };
   for (const [name, target] of Object.entries(tools)) {
     const link = path.join(binDir, name);
@@ -389,15 +405,20 @@ function applyDirectives(trialEnvironment, directives, { projectRoot, trialDir }
  *   absolute directory
  */
 function trialEnv(trialDir, scenario = {}, opts = {}) {
-  const { projectRoot = process.cwd(), contained = true, parentEnv = process.env } = opts;
+  const {
+    projectRoot = process.cwd(),
+    contained = true,
+    parentEnv = process.env,
+    harness = 'claude',
+  } = opts;
   const directives = declaredEnvironment(scenario, projectRoot);
   const trialEnvironment = contained ? {} : { ...parentEnv };
   if (contained) {
     for (const name of Object.keys(parentEnv)) {
-      if (isForwarded(name)) trialEnvironment[name] = parentEnv[name];
+      if (isForwarded(name, harness)) trialEnvironment[name] = parentEnv[name];
     }
     const binDir = path.join(path.resolve(projectRoot), SHIM_DIR);
-    trialEnvironment.PATH = [ensureToolShims(binDir, parentEnv.PATH), ...SYSTEM_PATH].join(
+    trialEnvironment.PATH = [ensureToolShims(binDir, parentEnv.PATH, harness), ...SYSTEM_PATH].join(
       path.delimiter,
     );
   }
@@ -410,7 +431,7 @@ function trialEnv(trialDir, scenario = {}, opts = {}) {
 module.exports = {
   SYSTEM_PATH,
   TRIAL_DIR_VARS,
-  claudeShim,
+  sessionShim,
   resolveOnPath,
   ensureToolShims,
   environmentLines,

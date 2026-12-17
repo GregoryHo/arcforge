@@ -16,13 +16,14 @@
  * @param {string} [run.effort]
  * @param {string} [run.pluginDir] - The --plugin-dir option
  * @param {number} [run.maxTurns] - The --max-turns option
+ * @param {string} [run.harness] - The --harness option (B-23)
  * @param {{ baselineSkillHash?: string, baselineSkillGiven?: string, baselineSkillFilesHash?: string }} [run.skill] -
  *   From resolveSkillOptions
  */
 function requirePreflightPass(
   scenario,
   projectRoot,
-  { model, effort, pluginDir, maxTurns, skill },
+  { model, effort, pluginDir, maxTurns, skill, harness },
 ) {
   const eval_ = require('../lib/eval');
   const { checkPreflightGate, shouldSkipPreflightGate } = require('../lib/eval-preflight');
@@ -42,6 +43,7 @@ function requirePreflightPass(
       baselineSkillHash: skill?.baselineSkillHash,
       baselineSkillFile: skill?.baselineSkillGiven,
       baselineSkillFilesHash: skill?.baselineSkillFilesHash,
+      harness,
     },
   });
   if (gateError) throw new Error(gateError);

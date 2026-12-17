@@ -95,6 +95,10 @@ function deltaVsBaseline(value, baselineAvg) {
   return stats.round2(value - baselineAvg);
 }
 
+// The release benchmark measures Claude Code: a row another harness ran is
+// never in it (B-23). Applied to every read, never reported as a filter.
+const BENCHMARK_HARNESS = { harness: 'claude' };
+
 function benchmarkResultFilter(options = {}) {
   const filter = {};
   if (options.since) filter.since = options.since;
@@ -104,7 +108,11 @@ function benchmarkResultFilter(options = {}) {
 
 function rawRowsForScenario(scenario, projectRoot, options = {}) {
   const isAb = scenario.scope === 'skill' || scenario.scope === 'workflow';
-  const filterOpts = { version: scenario.version, ...benchmarkResultFilter(options) };
+  const filterOpts = {
+    version: scenario.version,
+    ...benchmarkResultFilter(options),
+    ...BENCHMARK_HARNESS,
+  };
   const conditions = isAb
     ? [
         { evalName: `${scenario.name}-baseline`, condition: 'baseline' },
@@ -407,7 +415,7 @@ function generateBenchmark(projectRoot, options = {}) {
     // For A/B scopes (skill/workflow), prefer treatment results from A/B runs.
     // Fall back to plain name for single-condition runs (eval run, not eval ab).
     const isAb = scenario.scope === 'skill' || scenario.scope === 'workflow';
-    const filterOpts = { version: scenario.version, ...resultFilter };
+    const filterOpts = { version: scenario.version, ...resultFilter, ...BENCHMARK_HARNESS };
     let allRows = isAb ? loadResults(`${scenario.name}-treatment`, projectRoot, filterOpts) : [];
     if (allRows.length === 0) {
       allRows = loadResults(scenario.name, projectRoot, filterOpts);

@@ -48,12 +48,14 @@ COMMANDS:
       --plugin-dir   Plugin directory for semi-isolated mode
       --max-turns    Max turns for Claude CLI (overrides scenario)
       --effort       Reasoning effort passed to spawned trials
+      --harness      CLI the trials run on: claude (default) or codex
   eval preflight <name>              Run baseline trials to check scenario discriminability
       --plugin-dir   Plugin dir the A/B will load (sets the baseline budget; nothing is loaded)
       --max-turns    Max turns for the baseline trials (pass what you will pass to eval ab)
       --baseline-skill-file  Run the baseline a two-text eval ab will run, injected with this file's text
       --stage-skill-files  With --baseline-skill-file: stage that file's directory for the baseline
       --effort       Reasoning effort passed to spawned trials
+      --harness      CLI the baseline trials run on: claude (default) or codex
   eval lint <name>                   Validate scenario file (sections, assertion shape)
   eval ab <name> [--skill-file path] A/B skill/workflow eval (requires prior PASS preflight)
       --plugin-dir   Plugin directory for treatment trials (workflow scope only)
@@ -63,6 +65,7 @@ COMMANDS:
       --also-stage   With --stage-skill-files: also stage this skill directory for the treatment
       --interleave   Alternate baseline/treatment trials instead of running arms back-to-back
       --effort       Reasoning effort passed to spawned trials
+      --harness      CLI both arms run on: claude (default) or codex (skill scope only)
   eval compare <name>                Compare A/B results
       --no-analyzer  Print the verdict without spawning the analyzer session
   eval report [name] [--since ISO] [--json]

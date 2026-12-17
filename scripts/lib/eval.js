@@ -154,6 +154,7 @@ function executeAndGradeTrial(trialScenario, gradeScenario, trialNumber, k, opts
     maxTurns,
     watchRoots,
     skillInjection,
+    harness,
   } = opts;
   const result = runTrial(trialScenario, trialNumber, k, {
     projectRoot,
@@ -167,6 +168,7 @@ function executeAndGradeTrial(trialScenario, gradeScenario, trialNumber, k, opts
     maxTurns,
     watchRoots,
     skillInjection,
+    harness,
   });
   try {
     const recorded = stampRow(
@@ -293,6 +295,7 @@ function runSkillEval(scenario, k, options = {}) {
     runId,
     pluginDir,
     maxTurns,
+    harness,
   } = options;
   if (pluginDir) {
     // #197: no run injects a skill body while also loading the plugin.
@@ -320,6 +323,7 @@ function runSkillEval(scenario, k, options = {}) {
     model,
     effort,
     runId,
+    harness,
     ...sharedArmOptions(scenario, { maxTurns }),
     stageTrial: forTrial,
     skillInjection: {
@@ -505,11 +509,13 @@ function loadResults(evalName, projectRoot, options = {}) {
   }
 
   // ── 3. Apply filters ──
-  if (!options.version && !options.since && !options.model) return results;
+  if (!options.version && !options.since && !options.model && !options.harness) return results;
   return results.filter((r) => {
     if (options.version && (r.version || '1') !== options.version) return false;
     if (options.since && r.timestamp < options.since) return false;
     if (options.model && r.model !== options.model) return false;
+    // A row with no harness ran on Claude Code (B-23).
+    if (options.harness && (r.harness || 'claude') !== options.harness) return false;
     return true;
   });
 }

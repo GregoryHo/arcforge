@@ -571,6 +571,49 @@ describe('preflight is keyed on the effort the baseline ran at', () => {
   });
 });
 
+describe('preflight is keyed on the harness the baseline ran on (B-23)', () => {
+  let tempDir;
+
+  beforeEach(() => {
+    tempDir = makeTempDir();
+    writeScenario(tempDir, 'test-scenario', SCENARIO_CONTENT);
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const preflightUnder = (conditions) =>
+    runPreflight('test-scenario', tempDir, {
+      runTrial: () => ({ passed: false, score: 0 }),
+      gradeResult: (r) => r,
+      conditions,
+    });
+  const gate = (conditions) => checkPreflightGate('test-scenario', tempDir, { conditions });
+
+  test('a Codex PASS unlocks a Codex A/B and records the harness', () => {
+    expect(preflightUnder({ harness: 'codex' }).harness).toBe('codex');
+    expect(gate({ harness: 'codex' })).toBeNull();
+  });
+
+  test('a Claude Code PASS does not unlock a Codex A/B, nor the reverse', () => {
+    preflightUnder({});
+    const codex = gate({ harness: 'codex' });
+    expect(codex).toContain('Run: arcforge eval preflight test-scenario --harness codex');
+    preflightUnder({ harness: 'codex' });
+    expect(gate({ harness: 'claude' })).toBeNull();
+    fs.rmSync(
+      path.join(tempDir, PREFLIGHT_DIR, preflightFilename(computeScenarioHash(SCENARIO_CONTENT))),
+    );
+    expect(gate({})).toMatch(/recorded under: .*harness codex/);
+  });
+
+  test('a Claude Code record keeps the file name it had before the harness existed', () => {
+    expect(preflightFilename('h', undefined, { harness: 'claude' })).toBe('h-default.json');
+    expect(preflightFilename('h', undefined, { harness: 'codex' })).toBe('h-default-hcodex.json');
+  });
+});
+
 describe('preflight is keyed on the per-trial ceiling the baseline ran under', () => {
   let tempDir;
 

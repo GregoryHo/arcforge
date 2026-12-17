@@ -122,6 +122,7 @@ function conditionsSuffix({
   trialTimeoutMs,
   baselineSkillHash,
   baselineSkillFilesHash,
+  harness,
 } = {}) {
   const budget =
     maxTurns == null && !pluginDir ? '' : `-t${maxTurns ?? 'none'}${pluginDir ? '-pd' : ''}`;
@@ -133,7 +134,9 @@ function conditionsSuffix({
   const key = (value) => String(value).replace(/[^A-Za-z0-9]/g, '_');
   const staged = baselineSkillFilesHash ? `-s${key(baselineSkillFilesHash)}` : '';
   const baselineText = baselineSkillHash ? `-b${key(baselineSkillHash)}${staged}` : '';
-  return `${budget}${effortKey}${ceiling}${baselineText}`;
+  // Off the default harness only, so Claude Code records keep matching (B-23).
+  const harnessKey = harness && harness !== 'claude' ? `-h${key(harness)}` : '';
+  return `${budget}${effortKey}${ceiling}${baselineText}${harnessKey}`;
 }
 
 /** Human-readable conditions, as the gate names them. */
@@ -144,12 +147,13 @@ function describeConditions({
   trialTimeoutMs,
   baselineSkillHash,
   baselineSkillFilesHash,
+  harness,
 } = {}) {
   // Named only for a baseline given a text, so other records read as before.
   const baselineText = baselineSkillHash
     ? `, baseline text ${baselineSkillHash}${baselineSkillFilesHash ? ` with staged files ${baselineSkillFilesHash}` : ''}`
     : '';
-  return `max turns ${maxTurns ?? 'none'}, plugin dir ${pluginDir ? 'yes' : 'no'}, effort ${effort || 'default'}, ceiling ${trialTimeoutMs || DEFAULT_TRIAL_TIMEOUT_MS} ms${baselineText}`;
+  return `max turns ${maxTurns ?? 'none'}, plugin dir ${pluginDir ? 'yes' : 'no'}, effort ${effort || 'default'}, ceiling ${trialTimeoutMs || DEFAULT_TRIAL_TIMEOUT_MS} ms${baselineText}${harness && harness !== 'claude' ? `, harness ${harness}` : ''}`;
 }
 
 /**
@@ -236,6 +240,10 @@ function runPreflight(name, projectRoot, opts = {}) {
           baseline_skill_hash: conditions.baselineSkillHash,
           baseline_skill_files_hash: conditions.baselineSkillFilesHash || null,
         }
+      : {}),
+    // Only a record off the default harness names it (B-23).
+    ...(conditions.harness && conditions.harness !== 'claude'
+      ? { harness: conditions.harness }
       : {}),
     // Recorded, not keyed on: a Node upgrade or a new commit does not
     // invalidate a record.
@@ -422,6 +430,7 @@ function missingPreflightMessage(name, projectRoot, { hash, model, conditions })
       ? `--baseline-skill-file ${conditions.baselineSkillFile ? shellQuote(conditions.baselineSkillFile) : '<path>'}`
       : '',
     conditions.baselineSkillHash && conditions.baselineSkillFilesHash ? '--stage-skill-files' : '',
+    conditions.harness && conditions.harness !== 'claude' ? `--harness ${conditions.harness}` : '',
   ].filter(Boolean);
   // The ceiling is set by environment, not a flag, so the command carries it.
   const ceilingEnv =
@@ -436,7 +445,7 @@ function missingPreflightMessage(name, projectRoot, { hash, model, conditions })
     .filter(
       (f) =>
         f === `${prefix}.json` ||
-        (['-t', '-e', '-c', '-b'].some((s) => f.startsWith(`${prefix}${s}`)) &&
+        (['-t', '-e', '-c', '-b', '-h'].some((s) => f.startsWith(`${prefix}${s}`)) &&
           f.endsWith('.json')),
     )
     .map((f) => {
@@ -449,6 +458,7 @@ function missingPreflightMessage(name, projectRoot, { hash, model, conditions })
           trialTimeoutMs: r.trial_timeout_ms,
           baselineSkillHash: r.baseline_skill_hash,
           baselineSkillFilesHash: r.baseline_skill_files_hash,
+          harness: r.harness,
         });
       } catch {
         return null; // unreadable record: it cannot say what it ran under
@@ -463,7 +473,7 @@ function missingPreflightMessage(name, projectRoot, { hash, model, conditions })
     `No preflight record found for scenario "${name}" (hash: ${hash}, model: ${modelLabel}, ${describeConditions(conditions)}).\n` +
     mismatch +
     `Run: ${ceilingEnv}arcforge eval preflight ${[name, ...flags].join(' ')}\n` +
-    `Preflight is per-(scenario, model, effort, turn budget, plugin dir, ceiling, baseline text and staged files) — baseline pass rate depends ` +
+    `Preflight is per-(scenario, model, effort, turn budget, plugin dir, ceiling, baseline text, staged files and harness) — baseline pass rate depends ` +
     `on each, so a PASS under one does not unblock A/B runs under another.`
   );
 }

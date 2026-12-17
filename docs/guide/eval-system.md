@@ -136,6 +136,7 @@ Runs both arms and stores every trial. Useful flags:
 | `--stage-skill-files` | Skill-scope only: also give the injected arm the skill's files. See [Staging a skill's files](#staging-a-skills-files) |
 | `--also-stage` | Skill-scope only, with `--stage-skill-files`: also stage this skill directory for the treatment, named in one line. See [A second skill for the treatment](#a-second-skill-for-the-treatment) |
 | `--plugin-dir` | `workflow` scope only: load this plugin into the treatment arm. Refused for any other scope |
+| `--harness` | Which CLI both arms run on: `claude` (default) or `codex`. See [Running trials on Codex](#running-trials-on-codex) |
 
 Each trial's `claude -p` session is capped at 900 s; a trial killed at the cap is
 an infra error and never scores. Set `ARCFORGE_EVAL_TRIAL_TIMEOUT_MS=<milliseconds>`
@@ -509,8 +510,8 @@ To run one condition on its own, without a comparison:
 arcforge eval run <name> --k 5
 ```
 
-`eval run` takes `--k`, `--model`, `--effort`, `--max-turns` and `--plugin-dir`
-like `ab`, plus `--no-isolate`. What that flag readmits depends on the scenario.
+`eval run` takes `--k`, `--model`, `--effort`, `--max-turns`, `--plugin-dir` and
+`--harness` like `ab`, plus `--no-isolate`. What that flag readmits depends on the scenario.
 
 - **No `## Plugin Dir` (and no `--plugin-dir`):** the whole surrounding
   configuration comes back. That means your installed plugins, MCP servers,
@@ -539,6 +540,60 @@ means the 95% confidence interval on the mean score sits at or above 0.8, which
 tolerates the grader's noise. `eval list`, `eval report` and the dashboard show
 the same vocabulary over the same scored pool (`eval list` always applies the
 pass-rate rule).
+
+### Running trials on Codex
+
+`--harness codex` runs the trials on Codex CLI (`codex exec`) instead of Claude
+Code. It applies to `eval run`, `eval preflight` and skill-scope `eval ab`; both
+arms of a comparison run on the same harness, and so does the preflight that
+gates it. Everything about a trial except the session is shared: the fixture,
+its `Setup`, the built environment, the write check, the injected skill text
+and staged files, and the graders. The model grader stays on Claude Code
+whichever harness the trial ran on, so every pool is graded by the same judge.
+
+A Codex trial gets the counterpart of each isolation flag Codex has. Your
+`config.toml` is not read (`--ignore-user-config`, which also drops its model,
+MCP servers and plugins), nor are your exec-policy rules, and the plugins,
+apps, hooks, browser-use and computer-use features are switched off. No
+`AGENTS.md` from the checkout the trial sits in is read
+(`project_doc_max_bytes=0`), no session file is kept, and approvals and the
+sandbox are bypassed, as `--dangerously-skip-permissions` bypasses Claude
+Code's prompts, with the same write check containing the trial. The isolation
+advisory reaches the session as developer instructions. Besides the variables
+every trial gets, a Codex trial is forwarded `CODEX_HOME` and the `OPENAI_`
+family, and its shim directory holds a `codex` link that is removed again for
+a Claude Code trial.
+
+Two things do not carry over, and both are recorded rather than hidden:
+
+- **Your global `$CODEX_HOME/AGENTS.md` reaches every Codex trial.** Codex reads
+  it whatever the flags say, and keeping it out would mean pointing the trial
+  at another `CODEX_HOME`, away from your login. Every Codex row records
+  `operatorInstructions: codex-global-agents-md`. A Claude Code trial reads no
+  `CLAUDE.md`, so a Claude Code pool and a Codex pool differ in this as well as
+  in the host: read a comparison of the two as confounded by it.
+- **Codex has no turn budget.** A Codex row records `maxTurns: null` whatever
+  the scenario sets, the per-trial ceiling alone bounds the session, and an
+  explicit `--max-turns` is refused.
+
+A workflow A/B, `--plugin-dir` and `--no-isolate` are refused on Codex before
+any session: Codex has no counterpart of loading one plugin directory, and a
+trial on your whole Codex configuration is not one the engine can describe.
+
+Codex reports what its agent did in its own vocabulary, and the transcript
+translates it into the one graders match. A shell command becomes
+`[Tool: Bash] $ <command>`, with the login-shell wrapper Codex adds taken off;
+a file change becomes one `[Tool: Write]` (added), `[Tool: Edit]` (updated) or
+`[Tool: Delete]` block per file, naming the path only, because Codex reports no
+content; a failed command adds `[Result: Bash] error (exit N)`. So an assertion
+over what a `Write` contained cannot pass on Codex: grade the file in the trial
+directory instead. A Codex turn that ended in a failure event, such as a usage
+limit, is recorded as `provider_refusal`, an instrument failure.
+
+Every Codex row records `harness: codex`, a pooling condition: a Codex pool is
+never combined or paired with a Claude Code one, and Claude Code rows record no
+`harness`, so they pool with rows written before it existed. `eval report`
+reads Claude Code rows only, so a Codex run never moves the release benchmark.
 
 ## Step 4 — read the verdict
 
@@ -770,7 +825,8 @@ budget (`maxTurns`), whether a plugin was loaded (`pluginDir`), the isolation
 mode (`isolation`: `isolated`, `plugin-dir`, or `toolkit` for `--no-isolate`),
 whether the run staged skill files (`stageSkillFiles`, recorded only when it did),
 the text its baseline was given (`baselineSkillHash`, recorded only when it was given one), and
-the files staged for that baseline (`baselineSkillFilesHash`, recorded only when some were). Rows under
+the files staged for that baseline (`baselineSkillFilesHash`, recorded only when some were), and
+the CLI the trials ran on (`harness`, recorded only when it was not Claude Code). Rows under
 different conditions answered different questions, so no reader combines them.
 `eval run`, `list`, `compare`, `report` and the dashboard judge the newest
 condition's pool. Each other pool is listed beside it with its row count and
@@ -801,7 +857,7 @@ scenario's verdict, and show `NO SCORED RUNS` when nothing was ever scored.
 An A/B comparison (`compare`, the benchmark's `compared` entry, the dashboard's
 A/B view) pairs its arms rather than taking each arm's newest pool on its own.
 It uses the newest pair of pools, one per arm, that ran under the same model,
-effort, ceiling, turn budget, isolation mode, staging, baseline text and baseline files. The one allowed difference is
+effort, ceiling, turn budget, isolation mode, staging, baseline text, baseline files and harness. The one allowed difference is
 the treatment itself: an isolated baseline against a treatment that loads a
 plugin dir or the full toolkit. When the newest runs of the two arms don't match, the
 older matching pair is judged and the rest are listed as "Not combined". When
@@ -820,7 +876,8 @@ comparison in its place.
 arcforge eval report
 ```
 
-Aggregates everything on record into a snapshot: per-scenario trial counts, pass
+Aggregates everything Claude Code ran on record into a snapshot (Codex rows are left
+out): per-scenario trial counts, pass
 rates, average scores, 95% confidence intervals, and A/B comparisons where both
 arms exist. Snapshots are written under `evals/benchmarks/` as `latest.json` plus
 a date-stamped copy, so history is kept rather than overwritten. Each report

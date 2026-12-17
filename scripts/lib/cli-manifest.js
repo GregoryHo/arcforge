@@ -97,6 +97,7 @@ const CLI_MANIFEST = {
       '--k',
       '--model',
       '--effort',
+      '--harness',
       '--no-isolate',
       '--no-analyzer',
       '--plugin-dir',

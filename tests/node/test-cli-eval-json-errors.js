@@ -44,6 +44,22 @@ fs.writeFileSync(
   skillScenario('skip-missing-target', 'skills/nope/SKILL.md'),
 );
 
+// A workflow scenario with a plugin dir: Claude Code only (B-23).
+fs.writeFileSync(
+  path.join(scenariosDir, 'workflow-pd.md'),
+  [
+    '# Eval: workflow-pd',
+    '## Scope\nworkflow',
+    '## Scenario\nDo something.',
+    '## Context\nA fixture.',
+    '## Assertions\n- [ ] A1: It works',
+    '## Grader\ncode',
+    '## Grader Config\ntrue',
+    '## Plugin Dir\n.',
+    '',
+  ].join('\n\n'),
+);
+
 function runCli(argArray) {
   try {
     const stdout = execFileSync('node', [CLI_PATH, ...argArray], {
@@ -81,6 +97,27 @@ const FAILURES = [
   { args: ['eval', 'compare', 'zzz-nope'], message: /need both baseline and treatment/ },
   { args: ['eval', 'ab', 'skip-no-target'], message: /requires --skill-file <path> or ## Target/ },
   { args: ['eval', 'ab', 'skip-missing-target'], message: /skill file not found/ },
+  // B-23: a harness that cannot run the mode is refused before any session.
+  {
+    args: ['eval', 'run', 'skip-no-target', '--harness', 'gemini'],
+    message: /--harness must be one of claude, codex/,
+  },
+  {
+    args: ['eval', 'run', 'skip-no-target', '--harness', 'codex', '--max-turns', '3'],
+    message: /no turn budget, so --max-turns is refused/,
+  },
+  {
+    args: ['eval', 'run', 'skip-no-target', '--harness', 'codex', '--no-isolate'],
+    message: /--no-isolate is refused/,
+  },
+  {
+    args: ['eval', 'ab', 'workflow-pd', '--harness', 'codex'],
+    message: /cannot run a workflow scenario/,
+  },
+  {
+    args: ['eval', 'preflight', 'workflow-pd', '--harness', 'codex'],
+    message: /cannot run a workflow scenario/,
+  },
 ];
 
 for (const { args, message } of FAILURES) {

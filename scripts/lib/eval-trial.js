@@ -1,5 +1,5 @@
 /**
- * eval-trial.js - Run one eval trial: spawn the claude session, classify how it ended
+ * eval-trial.js - Run one eval trial: spawn the agent session, classify how it ended
  *
  * Owns the per-trial ceiling, the trial prompt, the transcript file, and the
  * TrialResult row a trial produces before grading. eval.js orchestrates trials
@@ -25,7 +25,14 @@ const {
   writeIsolationSettings,
   buildIsolationSettings,
 } = require('./eval-trial-env');
-const { claudeShim, declaredEnvironment, trialEnv } = require('./eval-trial-environment');
+const { sessionShim, declaredEnvironment, trialEnv } = require('./eval-trial-environment');
+const {
+  DEFAULT_HARNESS,
+  resolveHarness,
+  harnessModeError,
+  buildCodexArgs,
+  parseCodexJsonOutput,
+} = require('./eval-harness');
 const {
   TRANSCRIPT_FORMAT,
   parseStreamJsonOutput,
@@ -83,6 +90,7 @@ function resolveTrialTimeoutMs(env = process.env) {
  * @param {boolean} [options.isolated=true] - Whether to disable plugins and MCP
  * @param {string} [options.pluginDir] - Plugin directory for semi-isolated mode
  * @param {number} [options.maxTurns] - Max turns for Claude CLI
+ * @param {string} [options.harness='claude'] - Which CLI runs the session (B-23)
  * @param {string[]} [options.watchRoots] - Extra directories the write check watches;
  *   nothing is loaded from them (a comparison's baseline watches the plugin root)
  * @param {{ baseDir?: string, alsoBaseDir?: string, alsoName?: string, textHash?: string, filesHash?: string, staged?: boolean, alsoStaged?: boolean, alsoFilesHash?: string, copies?: Array<{ dir: string, filesHash: string }>, baselineHash?: string, baselineFilesHash?: string }} [options.skillInjection] -
@@ -109,6 +117,7 @@ function runTrial(scenario, trialNumber, totalTrials, options = {}) {
     watchRoots = [],
     skillInjection = {},
   } = options;
+  const harness = resolveHarness(options.harness);
   // Refused before any session: no row of such a run could be filed correctly.
   const reserved = reservedNameError(scenario.name);
   if (reserved) throw new Error(reserved);
@@ -153,6 +162,10 @@ function runTrial(scenario, trialNumber, totalTrials, options = {}) {
     pluginDir,
   });
   const contained = isolated || Boolean(pluginDir);
+  // Refused before the fixture exists: a mode this harness cannot run (B-23).
+  const modeError = harnessModeError(harness, { pluginDir, isolated });
+  if (modeError) throw new Error(modeError);
+  const codex = harness !== DEFAULT_HARNESS;
   // The run conditions every row records, which readers pool by (B-8). Model and
   // effort are the flag when one was passed; else Claude Code's default for a
   // contained trial (it does not read the user settings file), or whatever that
@@ -164,10 +177,15 @@ function runTrial(scenario, trialNumber, totalTrials, options = {}) {
     return {
       model: model || unset,
       effort: effort || unset,
-      maxTurns: resolvedMaxTurns ?? null,
+      // Codex has no turn budget: its trials ran with none, whatever was asked.
+      maxTurns: codex ? null : (resolvedMaxTurns ?? null),
       pluginDir: Boolean(pluginDir),
       isolation: pluginDir ? 'plugin-dir' : isolated ? 'isolated' : 'toolkit',
       environment: scenario.environment || [],
+      // Recorded only off the default harness, so Claude Code rows pool with
+      // those written before the field existed (B-23). A Codex row also says
+      // that the operator's global AGENTS.md reached it (D-071).
+      ...(codex ? { harness, operatorInstructions: 'codex-global-agents-md' } : {}),
       // Recorded only by a run that staged skill files, so a run that did not
       // pools with rows written before the field existed (B-19).
       ...(skillInjection.staged ? { stageSkillFiles: true } : {}),
@@ -203,7 +221,7 @@ function runTrial(scenario, trialNumber, totalTrials, options = {}) {
   // One environment for Setup and the session; an arm never gets its own.
   let env;
   try {
-    env = trialEnv(trialDir, scenario, { projectRoot, contained });
+    env = trialEnv(trialDir, scenario, { projectRoot, contained, harness });
   } catch (error) {
     // No row can describe a trial that never had an environment: leave nothing behind.
     cleanupTrialDir(trialDir);
@@ -227,26 +245,34 @@ function runTrial(scenario, trialNumber, totalTrials, options = {}) {
 
   const prompt = buildTrialPrompt(scenario);
 
-  const claudeArgs = buildClaudeArgs({
-    trialDir,
-    contained,
-    pluginDir,
-    maxTurns: resolvedMaxTurns,
-    model,
-    effort,
-    skillBaseDirs: [
-      ...(skillInjection.baseDir ? [{ dir: skillInjection.baseDir }] : []),
-      ...(skillInjection.alsoBaseDir
-        ? [{ dir: skillInjection.alsoBaseDir, name: skillInjection.alsoName }]
-        : []),
-    ],
-  });
+  const skillBaseDirs = [
+    ...(skillInjection.baseDir ? [{ dir: skillInjection.baseDir }] : []),
+    ...(skillInjection.alsoBaseDir
+      ? [{ dir: skillInjection.alsoBaseDir, name: skillInjection.alsoName }]
+      : []),
+  ];
+  const claudeArgs = codex
+    ? buildCodexArgs({
+        trialDir,
+        advisory: isolationAdvisory(trialDir, skillBaseDirs),
+        model,
+        effort,
+      })
+    : buildClaudeArgs({
+        trialDir,
+        contained,
+        pluginDir,
+        maxTurns: resolvedMaxTurns,
+        model,
+        effort,
+        skillBaseDirs,
+      });
 
   // A contained trial's session is the shim, by its full path: a directory the
   // scenario prepends, or a `claude` its Setup writes there, is on the session's
   // PATH and still cannot stand in for it. `--no-isolate` keeps the operator's
   // own lookup.
-  const claudeBin = contained ? claudeShim(projectRoot) : 'claude';
+  const claudeBin = contained ? sessionShim(projectRoot, harness) : harness;
 
   // Debug: log command for troubleshooting
   if (process.env.EVAL_DEBUG) {
@@ -293,7 +319,8 @@ function runTrial(scenario, trialNumber, totalTrials, options = {}) {
   // With stream-json, stdout may contain valid tool-use data even on non-zero exit
   // (e.g., max-turns reached). Try stdout first, fall back to stderr.
   const rawOutput = result.stdout || result.stderr || '';
-  const { textResult, richTranscript, usage, endedSynthetic } = parseStreamJsonOutput(rawOutput);
+  const parseOutput = codex ? parseCodexJsonOutput : parseStreamJsonOutput;
+  const { textResult, richTranscript, usage, endedSynthetic } = parseOutput(rawOutput);
   // duration_ms is the trial's wall-clock cost, measured around the subprocess.
   // The CLI's own `duration_ms` (result event) covers only the API turn — it
   // excludes process start, hook and MCP init, and teardown, so preferring it
@@ -487,6 +514,16 @@ function exceptionSentence(dirs) {
 }
 
 /**
+ * The advisory a contained trial's session is given, on either harness.
+ * @param {string} trialDir - Trial working directory
+ * @param {Array<{ dir: string, name?: string }>} skillBaseDirs - Staged skill directories
+ * @returns {string}
+ */
+function isolationAdvisory(trialDir, skillBaseDirs) {
+  return `You are running in an isolated eval trial. Your working directory is ${trialDir}, and every file you need is already in it — do not read, search, or access files outside this directory.${exceptionSentence(skillBaseDirs)}`;
+}
+
+/**
  * Build the `claude -p` argv for one trial.
  *
  * Everything but `--plugin-dir` is a function of options a comparison passes to
@@ -533,10 +570,7 @@ function buildClaudeArgs({
     args.push('--dangerously-skip-permissions');
     // Advisory only — the trial is not a sandbox; watchForWrites() catches the
     // trials that ignore it.
-    args.push(
-      '--append-system-prompt',
-      `You are running in an isolated eval trial. Your working directory is ${trialDir}, and every file you need is already in it — do not read, search, or access files outside this directory.${exceptionSentence(skillBaseDirs)}`,
-    );
+    args.push('--append-system-prompt', isolationAdvisory(trialDir, skillBaseDirs));
   }
   if (pluginDir) args.push('--plugin-dir', path.resolve(pluginDir));
   if (maxTurns != null) args.push('--max-turns', String(maxTurns));
