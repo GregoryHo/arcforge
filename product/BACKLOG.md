@@ -13,10 +13,12 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
   `hookSpecificOutput.additionalContext` honoured, `${CLAUDE_PLUGIN_ROOT}` and an
   unprefixed `PLUGIN_ROOT` both exported), so the blocker is ownership and trust,
   not protocol translation · needs: D-013.
-- **harness-neutral-model-runner** — the learning enricher, the eval harness and
-  the unattended loop all spawn `claude` directly. A runner seam would let them
-  target whichever CLI is hosting the session, and is the prerequisite for those
-  three subsystems reaching any second harness · needs: D-013.
+- ~~**harness-neutral-model-runner**~~ — graduated into 6.7.0 (D-071), for the
+  eval harness only.
+- **runner-seam-learning-loop** — the learning enricher and curator and the
+  unattended loop still spawn `claude` directly; 6.7.0's runner seam
+  (`scripts/lib/eval-harness.js`) covers eval trials only, so these two would
+  each need their own Codex invocation and a reason to run there · needs: D-071.
 - ~~**website-install-symmetry**~~ — graduated into 6.1.2 (D-019).
 - **host-neutral-skill-handoffs** — every cross-skill handoff is written in the
   slash form (`/<skill>`), which is Claude Code's spelling; Codex resolves the same skill as
@@ -26,7 +28,7 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
   hosts without per-host branching (codex-harness B-7) would need
   `docs/decisions/skill-schema.md` §4.1/§5 reopened and both cross-reference
   parsers taught the new shape — a maintainer decision about a frozen contract,
-  not a cleanup · needs: harness-neutral-model-runner.
+  not a cleanup · needs: D-071 (a Codex measurement of the handoff is now possible).
 
 ## Learning
 

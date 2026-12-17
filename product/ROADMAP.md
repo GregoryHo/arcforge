@@ -20,6 +20,7 @@ decision *and* every reversal. How to maintain this file: [`product/AGENTS.md`](
 | 6.5.1 | `v6.5.1` | instrument repairs · flaky tests · bounded transcript parse, no measurement | **shipped** | Repairs to the instrument 6.5.0's round left in debt: a transcript keeps an Agent call's whole input and marks a tool result the host flagged as an error, with the `Bash` exit code when the result text carries one, and each row records the transcript format it was written under; a provider limit that lands after the agent's tool calls is recognised by the shape of the session's last message and leaves every scored pool; each trial's raw stream-json is kept beside its run; a preflight rerun keeps the record it replaces; and an A/B's grading files are named per arm, so the two arms no longer overwrite each other. Four flaky tests are fixed at their causes and a fifth, a jest worker crash, gets a reproduction attempt; the diary transcript parse reads at most its last 8 MiB (#172); and the CLI guide names the commands that have no human format and print the same JSON with or without `--json`. No new flag or command, and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`, so it ships as a patch without a live eval session (D-065). | [eval](specs/eval.md) · [hooks](specs/hooks.md) · [cli](specs/cli.md) |
 | 6.6.0 | `v6.6.0` | second staged skill directory · #184 handoff scenario · #185 layout V2 · #256 block model · one measurement round | **shipped** | An A/B's treatment can be given a second skill's directory beside the one it is injected with, through `--also-stage` — staged the way the first is, and named in one line the way the host lists a skill that is available, its body never injected (D-067). The `maintaining-obsidian` lint helpers' block model (#256) rides along on contract tests: it sits under `skills/`, so only a version with a measurement round can carry it. A minor because it adds an `arcforge eval` flag; the round, capped at about 45 trial sessions and run one live eval at a time at `61b19e46`, spent 7, each measurement behind an offline design gate, and read two ceilings and no A/B: the `executing` to `dispatching` handoff (#184), on `eval-executing-dispatch-acceptance`, whose two arms are injected with the same `executing` text and differ only in a staged `dispatching`, read baseline 3/3 in preflight, every baseline carrying the acceptance criteria into the subagent's brief byte for byte; and the `diagramming-obsidian` layout reference (#185), on `eval-diagramming-obsidian-layout-grid` Version 2 — its second and last design, six equal services in one row with no width named — read baseline 3/3, every baseline choosing the Primary width and widening the old grid's pitch on its own. Both close as findings — at k=3 on one fixture and one model, for injected skill text — so the `--also-stage` A/B has not run live and the flag's evidence is its contract tests; the round's two infrastructure reruns went to the fixture's commit signing and to an operator write during a trial, and the `diagramming-obsidian` verify-exit sentence stayed out of it, deferred (D-066, D-068, D-069). | [eval](specs/eval.md) · [obsidian](specs/obsidian.md) · [skill-system](specs/skill-system.md) |
 | 6.6.1 | — | the CLI on Codex's PATH | **next ← we are here** | The eight CLI-backed skills stop reporting `command not found` on Codex: its install path gains `npm install -g github:GregoryHo/arcforge#v<version>`, which puts the same tagged CLI on the `PATH` Codex shells inherit, so skills keep calling the bare `arcforge` and D1/D9 are untouched. A patch: no new command or flag and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`; the README's two copies of the tag become a `check:versions` location (D-070). | [codex-harness](specs/codex-harness.md) |
+| 6.7.0 | — | a harness-neutral runner for eval trials | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) |
 
 > Un-scheduled ideas live in the [Backlog](BACKLOG.md); a wish graduates into a
 > version (row + spec + Decision Log entry) when picked.
@@ -3151,3 +3152,60 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Cost accepted: Codex users need Node.js and git for the CLI step, and an
   install line that names a version a release bump must move — bought down by
   the `check:versions` location, not by prose.
+
+### D-071 — Eval trials can run on Codex CLI through a runner seam, with the operator's global AGENTS.md accepted and recorded
+- Date: 2026-12-17
+- Version: 6.7.0
+- Status: Accepted
+- Extends: D-013
+- Decision: `harness-neutral-model-runner` graduates into 6.7.0 for the eval
+  harness only: (1) `arcforge eval run`, `preflight` and skill-scope `ab` take
+  `--harness claude|codex`, and `scripts/lib/eval-harness.js` owns what differs
+  per harness — the argv, reading the session's output back into the
+  transcript grammar, and the modes a harness refuses; (2) Codex runs contained
+  skill-injection trials only — a workflow A/B, `--plugin-dir`, `--no-isolate`
+  and an explicit `--max-turns` are refused before any session; (3) `harness`
+  is a pooling condition recorded only off the default, part of the preflight
+  key, and `eval report` reads Claude Code rows only; (4) the model grader stays
+  on Claude Code for every harness; (5) a Codex trial keeps the operator's
+  global `$CODEX_HOME/AGENTS.md`, a Codex-only exception to eval B-7, recorded
+  on every Codex row as `operatorInstructions: codex-global-agents-md`.
+- Why: Sixteen skills load on Codex (D-013) and none has a measurement there:
+  the instrument could only spawn `claude`. The seam is the smallest change
+  that lets the same scenario, fixture, write guard and grader run against a
+  second host, so a Codex reading differs from a Claude Code one in the
+  session alone. Codex offers no counterpart of a plugin dir, and a trial on
+  the operator's whole Codex config is not one the engine can describe, so it
+  gets the contained modes only. One judge for every pool keeps a cross-host
+  comparison from mixing grader drift into it. The release gate measures what
+  the release ships on its primary host, so Codex rows stay out of it. Clause
+  (5) is the maintainer's choice among the options put to him on 2026-12-17:
+  codex-cli 0.178.0 reads `$CODEX_HOME/AGENTS.md` whatever the flags say —
+  `project_doc_max_bytes=0` gates only project files — and the only way to
+  keep it out is a trial `CODEX_HOME`, which means copying or linking
+  `auth.json`. Codex rotates the refresh token in that file under a lock, so a
+  copy could sign the operator's own Codex out, and touching it is handling a
+  credential. Accepting the leak and recording it was chosen over an
+  operator-built `CODEX_HOME` flag and over not building the runner.
+- Verification: Contract tests, no session: `tests/scripts/eval-harness.test.js`
+  pins the Codex argv, the transcript translation of a real codex-cli 0.178.0
+  event stream (shell command, file change, failed command, final answer,
+  failed turn as a provider refusal), the forwarded variables and the `codex`
+  shim, the row fields, and the benchmark's exclusion of Codex rows;
+  `tests/node/test-cli-eval-json-errors.js` pins the five refusals;
+  `tests/scripts/eval-pools.test.js` and `tests/scripts/eval-preflight.test.js`
+  pin the pooling and the preflight key. Live: a two-turn probe on codex-cli 0.178.0 showed the flags keep the
+  plugin skills and the checkout's `AGENTS.md` out and the global file in —
+  the trial agent consulted a path named only in that file.
+- Residual: The global `AGENTS.md` makes every Claude Code against Codex
+  comparison confounded by the operator's instructions, not by the host alone;
+  a fair cross-host reading needs an empty global file, which the engine does
+  not provide. A Codex file change reports no content, so an assertion over
+  what a `Write` contained can never pass on Codex. Codex has no turn budget,
+  so scenarios that rely on one run unbounded but for the ceiling. The learning
+  enricher, the curator and the loop still spawn `claude`
+  (`runner-seam-learning-loop`).
+- Cost accepted: A second CLI to keep up with: the argv and the event grammar
+  are pinned to codex-cli 0.178.0, and a Codex release that renames a flag or
+  an item type breaks Codex trials, which the spawn-failure and output-missing
+  instrument failures then report instead of scoring.

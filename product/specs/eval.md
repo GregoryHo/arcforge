@@ -1,6 +1,6 @@
 # eval — spec
 
-> Status: shipped v6.6.0 · [ROADMAP](../ROADMAP.md)
+> Status: shipped v6.6.0 · extended by 6.7.0 (next) · [ROADMAP](../ROADMAP.md)
 > Living document — keep in sync with the shipped behavior; record the *why* of any
 > change in the ROADMAP Decision Log.
 
@@ -501,6 +501,44 @@ a behavioral claim about a skill ships with a measured delta, not a self-report.
   changing which skill the handoff is measured against bumps the
   scenario's Version rather than opening a new pool.
 
+### The runner seam in 6.7.0
+- **B-23 A trial can run on Codex CLI (6.7.0).** `eval run`, `eval
+  preflight` and skill-scope `eval ab` take `--harness claude|codex`;
+  `claude` is the default and changes nothing that came before.
+  `scripts/lib/eval-harness.js` owns what differs per harness, and every
+  other part of a trial — the fixture and its `Setup`, the built environment
+  (B-18), the write guard (B-7), the injection and staged files (B-19, B-22),
+  the outcome classification (B-10) and the graders — is shared. A Codex
+  trial is `codex exec --json` spawned by the shim's full path,
+  `<projectRoot>/.eval-trials/.bin/codex`, a link made for a Codex trial and
+  removed again for a Claude Code one, so the Claude Code shim set is
+  unchanged; it runs with the operator's `config.toml` and exec-policy rules
+  not read, the plugins, apps, hooks, browser-use and computer-use features
+  off, no project `AGENTS.md` read, no session file kept, and approvals and
+  the sandbox bypassed as `--dangerously-skip-permissions` bypasses Claude
+  Code's, with the isolation advisory passed as developer instructions. A
+  Codex trial is also forwarded `CODEX_HOME` and the `OPENAI_` family. Its
+  event stream is read back into the transcript grammar: a shell command as
+  `[Tool: Bash] $ <command>` with the login-shell wrapper removed, a file
+  change as one `[Tool: Write]`, `[Tool: Edit]` or `[Tool: Delete]` block per
+  path, a failed command as `[Result: Bash] error (exit N)`, the final answer
+  as the result, and a turn that ended in a failure event as
+  `provider_refusal` (B-10). A workflow scenario in `preflight` or `ab`,
+  `--plugin-dir`, `--no-isolate` and an explicit `--max-turns` are refused
+  on Codex before any `Setup` or session. Every Codex row records `harness:
+  codex`, a pooling condition (B-8) also keyed into the preflight record
+  (B-3), and `maxTurns: null`, since Codex has no turn budget; a Claude Code
+  row records no `harness`, so it pools with rows written before 6.7.0. The
+  model grader runs on Claude Code whichever harness the trial ran on, and
+  `eval report` reads Claude Code rows only (B-9). The exception to B-7: a
+  Codex trial keeps the operator's global `$CODEX_HOME/AGENTS.md`, which no
+  Codex flag keeps out, and every Codex row records it as
+  `operatorInstructions: codex-global-agents-md` (D-071). Residual: a
+  comparison between a Claude Code pool and a Codex pool is confounded by
+  that file as well as by the host; a Codex file change carries no content,
+  so an assertion over what a `Write` contained cannot pass on Codex; and the
+  argv and the event grammar are pinned to codex-cli 0.178.0.
+
 ### Benchmarks
 - **B-9 Snapshots keep history and gate releases.** `eval report` writes
   `latest.json`, overwritten each time, plus a date-stamped copy under
@@ -518,7 +556,8 @@ a behavioral claim about a skill ships with a measured delta, not a self-report.
   tag is blocked by CI when the benchmark is stale — when eval-backed surface
   (skills, scenarios, fixtures) changed since the previous release tag. A
   `--since`-bounded snapshot is a different measurement from a full-history
-  one and MUST be reported as such.
+  one and MUST be reported as such. From 6.7.0 a snapshot reads Claude Code
+  rows only, and a row another harness ran never reaches it (B-23, D-071).
 
 ## Data / domain model
 
@@ -646,3 +685,8 @@ its rationale is inline at B-10.
   one on a fixture Setup that failed to sign a commit in the contained
   environment (B-18), one on a trial the write guard stopped for an
   operator's write (B-3, B-16, B-18, B-20, B-22).
+- **D-071** — 6.7.0's runner seam: eval trials can run on Codex CLI, in the
+  contained skill-injection modes only, with the harness a pooling condition,
+  the model grader and the release benchmark kept on Claude Code, and the
+  operator's global Codex `AGENTS.md` accepted and recorded as a Codex-only
+  exception to B-7 (B-3, B-7, B-8, B-9, B-23).

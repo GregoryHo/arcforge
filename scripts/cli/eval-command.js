@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { output } = require('./shared');
+const { resolveHarnessFor } = require('./eval-harness-option');
 
 /**
  * --plugin-dir belongs to workflow scope. B-1: a plugin-routed comparison
@@ -70,6 +71,13 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
   const model = args.options.model;
   const effort = args.options.effort;
   const runId = generateRunId();
+  // What --harness is resolved against, for run, preflight and ab (B-23).
+  const harnessGiven = {
+    harness: args.options.harness,
+    pluginDir: args.options['plugin-dir'],
+    noIsolate: args.flags['no-isolate'],
+    maxTurns: args.options['max-turns'],
+  };
   const parseK = (scenario, isAb = false) =>
     args.options.k ? parseInt(args.options.k, 10) : eval_.defaultK(scenario || {}, isAb);
   const formatStatus = (g) => {
@@ -180,6 +188,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
     }
   } else if (subcommand === 'run') {
     const scenario = requireScenario(args.positional[1], 'run');
+    const harness = resolveHarnessFor(scenario, 'run', harnessGiven);
     eval_.resolveTrialTimeoutMs(); // refuse a bad ceiling before any Setup or session (B-10)
     takeRunLock('run');
     const k = parseK(scenario, false);
@@ -189,7 +198,8 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
       ? parseInt(args.options['max-turns'], 10)
       : undefined;
     const modelLabel = model ? ` [model: ${model}]` : '';
-    console.log(`Running ${scenario.name} (k=${k})${modelLabel}...`);
+    const harnessLabel = harness === 'claude' ? '' : ` [harness: ${harness}]`;
+    console.log(`Running ${scenario.name} (k=${k})${modelLabel}${harnessLabel}...`);
 
     let rl;
     try {
@@ -208,6 +218,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
           isolated,
           pluginDir,
           maxTurns,
+          harness,
         });
         // An infra error is recorded as it is: there is no agent turn to grade.
         let graded = result.infraError
@@ -266,6 +277,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
 
     refusePluginDirOutsideWorkflow(scenario, args.options['plugin-dir'], 'preflight');
     requirePinnedToolkitFlags(scenario, args.options, 'preflight');
+    const harness = resolveHarnessFor(scenario, 'preflight', harnessGiven);
     eval_.resolveTrialTimeoutMs(); // refuse a bad ceiling before any Setup or session (B-10)
     // The baseline the A/B will run: given a text, and its staged files, if the
     // A/B's baseline will be (B-20).
@@ -300,6 +312,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
           runId,
           isolated: true,
           label: PREFLIGHT_LABEL,
+          harness,
           ...baselineArm,
           skillInjection: arm.skillInjection,
         });
@@ -321,6 +334,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
         effort,
         trialTimeoutMs: eval_.resolveTrialTimeoutMs(),
         ...baseline.conditions,
+        harness,
       },
     });
 
@@ -391,6 +405,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
     const scenario = requireScenario(args.positional[1], 'ab');
     refusePluginDirOutsideWorkflow(scenario, args.options['plugin-dir'], 'ab');
     requirePinnedToolkitFlags(scenario, args.options, 'ab');
+    const harness = resolveHarnessFor(scenario, 'ab', harnessGiven);
     eval_.resolveTrialTimeoutMs(); // refuse a bad ceiling before any Setup or session (B-10)
     const model = args.options.model;
     const effort = args.options.effort;
@@ -416,6 +431,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
       pluginDir,
       maxTurns,
       skill,
+      harness,
     });
 
     const k = parseK(scenario, true);
@@ -461,6 +477,7 @@ async function runEvalSubcommand(args, { projectRoot, asJson, takeRunLock }) {
         effort,
         runId,
         maxTurns,
+        harness,
       });
     }
 

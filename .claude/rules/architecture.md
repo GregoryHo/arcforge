@@ -129,7 +129,11 @@ What each target gets is not symmetric, and that asymmetry is the contract:
 - **Skills port; nothing else does.** Every skill under `skills/core/` loads on
   both hosts. Hooks, learning, eval, and loop are Claude Code only — they depend
   on Claude Code's hook protocol and on `claude` being spawnable, neither of
-  which Codex offers. Hooks go further than "do not run": the registry is named
+  which Codex offers. The one crossing is in the other direction: eval, run
+  from the operator's machine, can spawn its trial sessions on Codex through
+  the runner seam in `scripts/lib/eval-harness.js` (D-071); that measures
+  skills on Codex and loads nothing more into a Codex install. Hooks go
+  further than "do not run": the registry is named
   `hooks/claude-code.json` precisely so Codex's hook auto-discovery cannot see
   it, and `check:hooks` keeps it that way.
 - **The D9 bare-`arcforge` boundary holds on both hosts; only the install

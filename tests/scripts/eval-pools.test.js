@@ -47,6 +47,7 @@ describe('conditionOf', () => {
       'baselineSkillHash',
       'baselineSkillFilesHash',
       'alsoStaged',
+      'harness',
     ]);
     expect(conditionOf({ model: 'opus' })).toEqual({
       model: 'opus',
@@ -59,7 +60,37 @@ describe('conditionOf', () => {
       baselineSkillHash: null,
       baselineSkillFilesHash: null,
       alsoStaged: null,
+      harness: null,
     });
+  });
+});
+
+describe('the harness is a pooling condition (B-23)', () => {
+  const { splitPools, pairArms, describeCondition } = require('../../scripts/lib/eval-pools');
+
+  it('keeps Codex rows out of the Claude Code pool', () => {
+    const claude = row({ passed: true, score: 1, timestamp: '2026-12-01T00:00:00.000Z' });
+    const codex = row({
+      passed: false,
+      score: 0,
+      harness: 'codex',
+      timestamp: '2026-12-02T00:00:00.000Z',
+    });
+    const pools = splitPools([claude, codex]);
+    expect(pools.current).toEqual([codex]);
+    expect(pools.others).toEqual([expect.objectContaining({ rows: 1 })]);
+    expect(pools.others[0].conditions.harness).toBeNull();
+  });
+
+  it('never pairs a Claude Code arm with a Codex arm', () => {
+    const baseline = [row({ passed: false, score: 0 })];
+    const treatment = [row({ passed: true, score: 1, harness: 'codex' })];
+    expect(pairArms(baseline, treatment).baseline).toEqual([]);
+  });
+
+  it('names the harness only on a pool that ran off the default', () => {
+    expect(describeCondition(conditionOf(row({ harness: 'codex' })))).toMatch(/harness codex$/);
+    expect(describeCondition(conditionOf(row()))).not.toMatch(/harness/);
   });
 });
 
