@@ -324,14 +324,24 @@ scale, and is not offered as an overlap argument.
    `Read` across the corpus is exposed to the same cause. Until (1) is closed,
    read this row's raw delta as instrument-capped.
 
-### Codex-side coverage: pre-registered as UNMEASURED
+### Codex-side coverage: one handoff measured (D-072)
 
-Whether a Codex agent follows a `/<name>` handoff after reading that mapping is
-**not measured, and no number above speaks to it.** The harness spawns `claude`
-and has no Codex runner; that is the `harness-neutral-model-runner` Backlog wish,
-and `product/specs/codex-harness.md` B-6 carries the same statement as a
-residual. The evidence on record for the note is Claude-side non-regression
-only. This gap closes when a harness can reach that host, not before.
+The router note itself is still unmeasured on Codex: no number above speaks to
+it. What D-072 measured is one handoff the note covers, `executing` →
+`/finishing`, with `eval-executing-finishing-handoff` (k=3 per arm per host,
+`--also-stage skills/core/finishing`, each host's default model, 2026-12-17):
+
+| Host | preflight (baseline) | A/B baseline | A/B treatment |
+|---|---|---|---|
+| Claude Code | 0/3 | 0/3 | 3/3 |
+| Codex CLI 0.178.0 | 0/3 | 0/3 | 3/3 |
+
+The engine graded these rows with scenario Version 1, whose blank-line block
+split hid a chained `arcforge worktree list` from A2, so Claude Code's
+treatment read 0/3 there; the counts above are the same saved transcripts
+graded by Version 2's grader, which changes the split and nothing else. Codex
+reads the same under both. The plugin was not loaded, so Codex's `$` picker and
+the `arcforge:` namespace are not part of this reading.
 
 以下為歷史量測紀錄（P5/P6 逐 campaign 原帳，保留不改；其中引用的部分 scenario
 名與路徑為當時現狀）。

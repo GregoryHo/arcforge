@@ -28,7 +28,9 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
   hosts without per-host branching (codex-harness B-7) would need
   `docs/decisions/skill-schema.md` §4.1/§5 reopened and both cross-reference
   parsers taught the new shape — a maintainer decision about a frozen contract,
-  not a cleanup · needs: D-071 (a Codex measurement of the handoff is now possible).
+  not a cleanup · needs: a measurement that shows the slash form failing on
+  Codex — D-072 measured `executing` → `/finishing` and found it followed on
+  both hosts (3/3 each, isolated trial, plugin not loaded).
 
 ## Learning
 
