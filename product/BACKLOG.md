@@ -12,7 +12,12 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
   implementation. The payload shape is closer than expected (snake_case keys,
   `hookSpecificOutput.additionalContext` honoured, `${CLAUDE_PLUGIN_ROOT}` and an
   unprefixed `PLUGIN_ROOT` both exported), so the blocker is ownership and trust,
-  not protocol translation · needs: D-013.
+  not protocol translation. Measured 2026-12-18 on codex-cli 0.179.0 (#329):
+  untrusted hooks are skipped silently, from a plugin and from `$CODEX_HOME`
+  alike; trusted, both fire, a manifest `hooks` path included, and
+  `hooks/claude-code.json` still never does. Writes arrive as `apply_patch` with
+  the patch text, shell as `Bash`, so `secrets-guard` needs an input mapping; its
+  warning then shows in the TUI and not in `codex exec` · needs: D-013.
 - ~~**harness-neutral-model-runner**~~ — graduated into 6.7.0 (D-071), for the
   eval harness only.
 - **runner-seam-learning-loop** — the learning enricher and curator and the
