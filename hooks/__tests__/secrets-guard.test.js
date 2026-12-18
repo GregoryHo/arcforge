@@ -104,6 +104,34 @@ describe('secrets-guard evaluate', () => {
     assert.ok(warning.includes('AWS access key id'));
   });
 
+  it('warns on a git commit reached through git global options', () => {
+    for (const prefix of [
+      'git -c commit.gpgsign=false',
+      'git -c "user.name=A B"',
+      'git -C repo',
+      'git --no-pager',
+      'git --git-dir=.git --work-tree .',
+    ]) {
+      const warning = evaluate({
+        tool_name: 'Bash',
+        tool_input: { command: `${prefix} commit -m "add ${AWS_KEY} to prod"` },
+        cwd: '/tmp',
+      });
+      assert.ok(warning, `should warn for: ${prefix} commit`);
+    }
+  });
+
+  it('does not treat a commit.* config key as a git commit', () => {
+    assert.strictEqual(
+      evaluate({
+        tool_name: 'Bash',
+        tool_input: { command: `git -c commit.gpgsign=false log --grep "${AWS_KEY}"` },
+        cwd: '/tmp',
+      }),
+      null,
+    );
+  });
+
   it('stays silent for a secret in a test/fixture path', () => {
     assert.strictEqual(
       evaluate({
