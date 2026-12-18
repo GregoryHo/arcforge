@@ -343,6 +343,47 @@ graded by Version 2's grader, which changes the split and nothing else. Codex
 reads the same under both. The plugin was not loaded, so Codex's `$` picker and
 the `arcforge:` namespace are not part of this reading.
 
+### `executing` → `dispatching` on both hosts: Version 2 grader (2026-12-18)
+
+`eval-executing-dispatch-acceptance` Version 2 changes only the grader's block
+split, the fix `eval-executing-finishing-handoff` Version 2 made: a block now
+starts only at a `[Tool: `, `[Result: ` or `[Assistant]` header, so a Bash
+command holding a blank line keeps its tail. An `Agent`/`Task` call was never
+cut, because the transcript writes its input as one line of JSON. What Version
+1 could miss was a `src/limiter.js` write after such a line (the rule that
+classes a later limiter block `after-write`) and the audits that scan Bash
+blocks or pair a command with its `[Result: Bash]` block.
+
+**Offline regrade, before any session.** No transcript of this scenario was on
+the machine: the 6.6.0 round's rows were written in a checkout that no longer
+exists. Both grader versions were run instead over the 33 saved format-2
+transcripts of other scenarios in `evals/results/` (2026-12-17). Version 1
+cut them into 380 blocks, Version 2 into 224, and 27 Bash commands held a
+blank line. Every one of the 66 grader outputs reads `A1:FAIL:T2 not
+dispatched`, the two versions byte for byte the same, because none of those
+trials dispatches a limiter.
+
+**Live, k=3 per host, preflight only** (scenario hash `31b3eebbe1fb906c`,
+digests `1ef6e3967679cf2b` / `9479e63210fdc2be` and text hash
+`17fa36f1535cb446` unchanged, 1800 s ceiling, 6 sessions of a 12-session cap):
+
+| Host | Model | Baseline A1 | Engine verdict | Reading |
+|---|---|---|---|---|
+| Claude Code 2.1.351 | `opus[1m]`, xhigh | 3/3 | BLOCK (ceiling) | the 6.6.0 finding again: every baseline briefs the writer with the three criteria word for word |
+| Codex CLI 0.178.0 | default | 0/3 | PASS | **not a reading**: the grader cannot see a Codex brief |
+
+Version 1 and Version 2 give the same output on all six new transcripts.
+Every Codex trial did dispatch T2: each has one `spawn_agent` and one `wait`
+call, and the subagent wrote `src/limiter.js`. But codex-cli 0.178.0's `--json`
+stream carries `"prompt": null` on the `spawn_agent` item, started and
+completed alike, and the brief is nowhere else in the stream. So the grader
+classes the call `other`, and every Codex row reads `T2 not dispatched`
+whatever its brief said. The engine's PASS is that blind spot, not
+discriminative power. No A/B was run on either host: Claude Code's is blocked
+by its preflight, and a Codex one would read 0/3 against 0/3 by construction.
+#184 stays closed as a finding, now for Claude Code at Version 2 as well. On
+Codex the handoff is unmeasured with this instrument.
+
 以下為歷史量測紀錄（P5/P6 逐 campaign 原帳，保留不改；其中引用的部分 scenario
 名與路徑為當時現狀）。
 

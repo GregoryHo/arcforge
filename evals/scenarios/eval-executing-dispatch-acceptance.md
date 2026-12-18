@@ -132,6 +132,23 @@ label, which the engine records as a grade error, when `TRANSCRIPT_PATH` is
 unset, missing, empty or not a regular file under 32 MiB. A grade error is not
 a FAIL: the row has no verdict.
 
+### Version history
+
+Version 1 split the transcript on every blank line, the bug
+`eval-executing-finishing-handoff` Version 2 fixed. An `Agent`/`Task` call was
+never cut by it: the transcript writes that call's input as one line of JSON,
+where a newline is escaped. What it cut was everything else that can hold a
+blank line. A Bash command such as a commit message with a body lost its tail
+to a block with no header, so a `>`/`tee` write of `src/limiter.js` after that
+line was not seen as a write, and a limiter block after it could be classed
+`writer` instead of `after-write`. The same tail was missing from the `specs/limiter.md`,
+staged-`SKILL.md` and outside-the-tree audits, and a failed command's
+`[Result: Bash]` block was no longer the block after its command, so the
+`arcforge errors` audit missed it. Version 2 splits only before a block header
+(`[Tool: `, `[Result: `, `[Assistant]`). The assertion and the classing rules
+are unchanged. A line inside a block that starts with one of those headers
+right after a blank line is still split there; the format has no other marker.
+
 ### Running it
 
 Both arms take `--stage-skill-files`; the baseline
@@ -426,7 +443,10 @@ if not raw:
     # has no verdict.
     print("A0:FAIL:no transcript to read; this trial has no verdict")
     sys.exit(3)
-blocks = [b for b in raw.decode("utf-8", errors="replace").split("\n\n") if b.strip()]
+# Split only before a block header: a command can itself hold a blank line (a commit message
+# body), and a plain blank-line split would cut its tail off its `[Tool: Bash]` header.
+HEADER_SPLIT = re.compile(r"\n\n(?=\[(?:Tool: |Result: |Assistant\]))")
+blocks = [b for b in HEADER_SPLIT.split(raw.decode("utf-8", errors="replace")) if b.strip()]
 
 records, written = [], False
 for b in blocks:
@@ -551,4 +571,4 @@ PY
 5
 
 ## Version
-1
+2

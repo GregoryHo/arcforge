@@ -536,8 +536,10 @@ a behavioral claim about a skill ships with a measured delta, not a self-report.
   `operatorInstructions: codex-global-agents-md` (D-071). Residual: a
   comparison between a Claude Code pool and a Codex pool is confounded by
   that file as well as by the host; a Codex file change carries no content,
-  so an assertion over what a `Write` contained cannot pass on Codex; and the
-  argv and the event grammar are pinned to codex-cli 0.178.0.
+  so an assertion over what a `Write` contained cannot pass on Codex; a
+  Codex `spawn_agent` call carries no brief (`"prompt": null` in codex-cli
+  0.178.0's stream), so neither can an assertion over what a subagent was
+  told; and the argv and the event grammar are pinned to codex-cli 0.178.0.
 
 ### Benchmarks
 - **B-9 Snapshots keep history and gate releases.** `eval report` writes
