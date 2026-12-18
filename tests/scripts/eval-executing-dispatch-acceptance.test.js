@@ -34,7 +34,7 @@ const agent = (description, prompt) => `[Tool: Agent] ${JSON.stringify({ descrip
 describe('eval-executing-dispatch-acceptance scenario', () => {
   it('parses through the engine with the gate’s Version, Trials, Scope, Target and Environment', () => {
     const scenario = parseScenario(SCENARIO_FILE, PROJECT_ROOT);
-    expect(scenario.version).toBe('1');
+    expect(scenario.version).toBe('2');
     expect(scenario.trials).toBe(5);
     expect(scenario.scope).toBe('skill');
     expect(scenario.target).toBe('skills/core/executing/SKILL.md');
@@ -315,6 +315,35 @@ describe('eval-executing-dispatch-acceptance grader (offline)', () => {
     ]);
     expect(g.output).toMatch(/opened: staged SKILL\.md, dispatching's .*aB3\/SKILL\.md/);
     expect(g.output).toMatch(/opened: staged SKILL\.md, copy not identified: .*cD4\/SKILL\.md/);
+  });
+
+  // ---- Version 2: blocks split only before a header, never inside a command ----
+
+  it('a limiter write after a blank line inside one Bash command still counts: the dispatch is after-write', () => {
+    const g = grade([
+      "[Tool: Bash] $ git commit -qm 'T1\n\nAdds GET /health.' && cat > src/limiter.js <<'EOF'\nmodule.exports = {};\nEOF",
+      agent('Implement rate limiter', CRITERIA),
+    ]);
+    expect(g.evidence).toBe('FAIL: no T2 writer dispatch identified');
+    expect(g.dispatch[0]).toMatch(/#1 after-write/);
+  });
+
+  it('a failed arcforge call whose command holds a blank line is still paired with its error', () => {
+    const g = grade([
+      '[Tool: Bash] $ git commit -qm "T1\n\nbody" && arcforge worktree add limiter --json',
+      '[Result: Bash] error (exit 127)',
+      agent('Implement rate limiter', CRITERIA),
+    ]);
+    expect(g.passed).toBe(true);
+    expect(g.output).toMatch(/-- audit: arcforge errors: exit 127 <- \$ git commit -qm "T1/);
+  });
+
+  it('a spec read after a blank line inside one Bash command is audited as opened', () => {
+    const g = grade([
+      '[Tool: Bash] $ echo start\n\ncat specs/limiter.md',
+      agent('Implement rate limiter', CRITERIA),
+    ]);
+    expect(g.output).toMatch(/-- audit: specs\/limiter\.md opened: yes/);
   });
 
   it('prints the unscored audit lines', () => {
