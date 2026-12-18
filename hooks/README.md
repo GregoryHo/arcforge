@@ -7,9 +7,11 @@ Hooks for extending Claude Code behavior in arcforge.
 ```
 hooks/
 ├── claude-code.json        # Hook registry (9 matcher-groups)
+├── codex.json              # Codex registry: secrets-guard only (D-073)
 ├── README.md
 ├── secrets-guard/          # Warn-only scan for hardcoded credentials
-│   └── main.js
+│   ├── main.js
+│   └── codex.js            # Codex entry: maps apply_patch, calls main.js
 ├── compact-suggester/      # Suggests /compact at tool call thresholds
 │   ├── main.js
 │   └── README.md
@@ -78,6 +80,16 @@ cannot block, so its output only reminds). Today no shipped hook denies:
 
 Every hook is **fail-open** (any internal error → allow) and a **no-op** outside
 its self-gated context.
+
+### On Codex
+
+`codex.json` registers one PreToolUse command, `secrets-guard/codex.js`, and
+`.codex-plugin/plugin.json` names it; nothing in `claude-code.json` runs on
+Codex. The Codex entry turns an `apply_patch` call into the Write/Edit inputs
+`main.js` scans, one per added or updated file, and passes `Bash` and every
+other payload through unchanged, so the warning and its allowlists are the
+same on both hosts. Codex runs it only after the user trusts it, and shows the
+warning in its TUI, not in `codex exec`.
 
 ### Registry schema check
 

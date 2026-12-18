@@ -8,11 +8,13 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
 
 - ~~**codex-harness**~~ — graduated into 6.1.0 (D-013).
 - ~~**codex-cli-on-path**~~ — graduated into 6.6.1 (D-070).
-- **codex-hooks-adapter** — decide whether the six hooks earn a Codex-native
-  implementation. The payload shape is closer than expected (snake_case keys,
-  `hookSpecificOutput.additionalContext` honoured, `${CLAUDE_PLUGIN_ROOT}` and an
-  unprefixed `PLUGIN_ROOT` both exported), so the blocker is ownership and trust,
-  not protocol translation · needs: D-013.
+- ~~**codex-hooks-adapter**~~ — `secrets-guard` graduated into 6.7.0 (D-073).
+- **codex-hooks-more** — the other five hooks on Codex. Measured on codex-cli
+  0.179.0 (#329): every event they use fires there with Claude Code's keys, but
+  `session-tracker` parses Claude Code's transcript format, `observe` keys on its
+  tool names (Codex writes through `apply_patch`), and `pre-compact`'s stdout
+  contract is Claude Code's; each would need its own mapping and a reason to run
+  on Codex, and each widens what a Codex user is asked to trust · needs: D-073.
 - ~~**harness-neutral-model-runner**~~ — graduated into 6.7.0 (D-071), for the
   eval harness only.
 - **runner-seam-learning-loop** — the learning enricher and curator and the

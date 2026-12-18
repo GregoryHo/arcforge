@@ -73,7 +73,8 @@ one from the other.
 |---|---|---|
 | `.claude-plugin/plugin.json` | Claude Code | canonical `version`, `skills` array |
 | `.claude-plugin/marketplace.json` | Claude Code | `owner`, `plugins[0].version`, `source: "./"` |
-| `.codex-plugin/plugin.json` | Codex CLI | mirrored `version`, `skills` **string**, `interface` block |
+| `.codex-plugin/plugin.json` | Codex CLI | mirrored `version`, `skills` **string**, `hooks: "./hooks/codex.json"`, `interface` block |
+| `hooks/codex.json` | Codex CLI | the one hook Codex runs: `secrets-guard`'s Codex entry (D-073) |
 | `.agents/plugins/marketplace.json` | Codex CLI | `interface.displayName`, `plugins[0].source` object, `policy` |
 | `skills/core/<name>/agents/openai.yaml` | Codex CLI | `interface` (required when the file exists), `policy.allow_implicit_invocation` |
 
@@ -106,20 +107,33 @@ Differences that are deliberate, not oversights:
   non-empty `interface.display_name` + `interface.short_description` whenever the
   file exists — a policy-only manifest is rejected. The two mechanisms are pinned
   to one set, both directions, by `tests/skills/test_skill_structure.py`.
-- **Hooks are kept out of Codex's reach by the registry's filename, not by a
+- **The Claude Code hooks are kept out of Codex's reach by the registry's filename, not by a
   manifest key.** Codex auto-discovers plugin hooks at `hooks/hooks.json`
   *whether or not a manifest names them* — spike-verified: a fixture whose
   manifest was silent still fired every event it declared there. So arcforge's
   registry lives at `hooks/claude-code.json`, which Codex never looks for. Same
   spike, same paid turn: the renamed fixture produced zero hook firings while
-  the positive control produced sixteen. The Codex manifest therefore declares
-  no `hooks` key — a statement of intent, not the guard, since the leak fires
-  from discovery whether a manifest names the path or not — and
-  `npm run check:hooks` gates all three halves — the Claude Code declaration,
-  the Codex silence, and the absence of `hooks.json` / `hooks/hooks.json`.
+  the positive control produced sixteen. The Codex manifest names only
+  `./hooks/codex.json` (next bullet) — a statement of intent, not the guard,
+  since the leak fires from discovery whether a manifest names the path or
+  not — and `npm run check:hooks` gates all three halves — the Claude Code
+  declaration, the Codex declaration, and the absence of `hooks.json` /
+  `hooks/hooks.json`.
   Do not "simplify" this by moving the registry back to the conventional name:
   that re-opens the leak, and no hook-trust prompt stands in the way of a user
   who grants trust once for some other plugin.
+- **One hook runs on Codex, from `hooks/codex.json` (D-073).** It registers
+  `node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"` on PreToolUse and nothing
+  else; `check:hooks` allowlists exactly that command. Measured on codex-cli
+  0.179.0 (#329): Codex substitutes `${PLUGIN_ROOT}` (it also exports
+  `CLAUDE_PLUGIN_ROOT`), runs a plugin hook only after the user trusts it
+  through the startup review or `/hooks`, and pins that trust to the plugin's
+  content hash, so any changed file asks again. Its source parses a plugin hook
+  file strictly and drops the whole file over an unknown key; which keys beyond
+  `type` and `command` it accepts (`async`?) was not measured, so the allowlist
+  permits only those two. A file change arrives as
+  `apply_patch` with the patch text in `tool_input.command`, which the Codex
+  entry maps to Write/Edit before calling `main.js`'s `evaluate`.
 - **`.claude-plugin/marketplace.json` stays.** Codex tolerates it and prefers
   `.agents/plugins/marketplace.json` when both exist — spike-verified with two
   distinguishable marketplace names, no warning either way.

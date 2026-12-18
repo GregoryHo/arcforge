@@ -119,23 +119,26 @@ rules, or tests.
 
 One codebase, two manifests, no source split. Claude Code installs over
 `.claude-plugin/`; Codex CLI installs over `.codex-plugin/plugin.json` +
-`.agents/plugins/marketplace.json`. That manifest pair, plus the hook registry's
-filename (below), is the *entire* difference — there is no platform-agnostic /
+`.agents/plugins/marketplace.json`. That manifest pair, plus the hook registry
+each one names (below), is the *entire* difference — there is no platform-agnostic /
 platform-specific source tree, no per-target copy of a skill, and no build step
 that emits one target from the other.
 
 What each target gets is not symmetric, and that asymmetry is the contract:
 
-- **Skills port; nothing else does.** Every skill under `skills/core/` loads on
-  both hosts. Hooks, learning, eval, and loop are Claude Code only — they depend
+- **Skills port, and one hook.** Every skill under `skills/core/` loads on
+  both hosts. `secrets-guard` runs on Codex too, warn-only, from
+  `hooks/codex.json` through its own Codex entry, once the user trusts it
+  (D-073). The other hooks, learning, eval, and loop are Claude Code only — they depend
   on Claude Code's hook protocol and on `claude` being spawnable, neither of
-  which Codex offers. The one crossing is in the other direction: eval, run
+  which Codex offers. Eval crosses in the other direction: run
   from the operator's machine, can spawn its trial sessions on Codex through
   the runner seam in `scripts/lib/eval-harness.js` (D-071); that measures
-  skills on Codex and loads nothing more into a Codex install. Hooks go
-  further than "do not run": the registry is named
+  skills on Codex and loads nothing more into a Codex install. The Claude Code
+  hooks go further than "do not run": their registry is named
   `hooks/claude-code.json` precisely so Codex's hook auto-discovery cannot see
-  it, and `check:hooks` keeps it that way.
+  it, and `check:hooks` keeps it that way and holds `hooks/codex.json` to its
+  one allowlisted command.
 - **The D9 bare-`arcforge` boundary holds on both hosts; only the install
   differs.** Codex does not put a plugin's `bin/` on PATH (spike-verified), so
   the Codex install adds a global `npm install -g` of the same tagged release,

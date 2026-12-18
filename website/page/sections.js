@@ -732,9 +732,9 @@ function Platforms({
     primary: true
   }, {
     name: 'Codex CLI',
-    tag: 'SKILLS ONLY',
+    tag: 'SKILLS + ONE HOOK',
     cmd: ['codex plugin marketplace add GregoryHo/arcforge', 'codex plugin add arcforge@arcforge-dev'],
-    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. Hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
+    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. One hook runs there once you trust it: secrets-guard, the credential warning. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
   }, {
     name: 'Node.js',
     tag: 'THAT IS ALL',
@@ -753,7 +753,7 @@ function Platforms({
         fontStyle: 'italic'
       }
     }, "two manifests.")),
-    sub: "One codebase, no portability layer, no per-host copy of anything. Claude Code gets the whole toolkit; Codex CLI installs the skills. What each host gets is stated up front, and version parity across both manifests is a CI gate, not a habit.",
+    sub: "One codebase, no portability layer, no per-host copy of anything. Claude Code gets the whole toolkit; Codex CLI installs the skills and the credential-warning hook. What each host gets is stated up front, and version parity across both manifests is a CI gate, not a habit.",
     theme: t
   }), /*#__PURE__*/React.createElement("div", {
     "data-af-reveal": true,
@@ -1159,7 +1159,7 @@ function Install({
       marginBottom: 10,
       fontWeight: 700
     }
-  }, "CODEX CLI \xB7 SKILLS ONLY"), /*#__PURE__*/React.createElement("h3", {
+  }, "CODEX CLI \xB7 SKILLS + ONE HOOK"), /*#__PURE__*/React.createElement("h3", {
     style: {
       fontFamily: '"Fraunces",serif',
       fontSize: 26,
@@ -1208,7 +1208,7 @@ function Install({
       color: t.brass,
       fontFamily: 'monospace'
     }
-  }, "arcforge"), " CLI need it installed with npm first (the README has the line), and hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code."))));
+  }, "arcforge"), " CLI need it installed with npm first (the README has the line). The credential-warning hook runs once you trust it; the other hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code."))));
 }
 
 // ─── Footer ───

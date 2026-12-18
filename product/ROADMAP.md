@@ -20,7 +20,7 @@ decision *and* every reversal. How to maintain this file: [`product/AGENTS.md`](
 | 6.5.1 | `v6.5.1` | instrument repairs · flaky tests · bounded transcript parse, no measurement | **shipped** | Repairs to the instrument 6.5.0's round left in debt: a transcript keeps an Agent call's whole input and marks a tool result the host flagged as an error, with the `Bash` exit code when the result text carries one, and each row records the transcript format it was written under; a provider limit that lands after the agent's tool calls is recognised by the shape of the session's last message and leaves every scored pool; each trial's raw stream-json is kept beside its run; a preflight rerun keeps the record it replaces; and an A/B's grading files are named per arm, so the two arms no longer overwrite each other. Four flaky tests are fixed at their causes and a fifth, a jest worker crash, gets a reproduction attempt; the diary transcript parse reads at most its last 8 MiB (#172); and the CLI guide names the commands that have no human format and print the same JSON with or without `--json`. No new flag or command, and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`, so it ships as a patch without a live eval session (D-065). | [eval](specs/eval.md) · [hooks](specs/hooks.md) · [cli](specs/cli.md) |
 | 6.6.0 | `v6.6.0` | second staged skill directory · #184 handoff scenario · #185 layout V2 · #256 block model · one measurement round | **shipped** | An A/B's treatment can be given a second skill's directory beside the one it is injected with, through `--also-stage` — staged the way the first is, and named in one line the way the host lists a skill that is available, its body never injected (D-067). The `maintaining-obsidian` lint helpers' block model (#256) rides along on contract tests: it sits under `skills/`, so only a version with a measurement round can carry it. A minor because it adds an `arcforge eval` flag; the round, capped at about 45 trial sessions and run one live eval at a time at `61b19e46`, spent 7, each measurement behind an offline design gate, and read two ceilings and no A/B: the `executing` to `dispatching` handoff (#184), on `eval-executing-dispatch-acceptance`, whose two arms are injected with the same `executing` text and differ only in a staged `dispatching`, read baseline 3/3 in preflight, every baseline carrying the acceptance criteria into the subagent's brief byte for byte; and the `diagramming-obsidian` layout reference (#185), on `eval-diagramming-obsidian-layout-grid` Version 2 — its second and last design, six equal services in one row with no width named — read baseline 3/3, every baseline choosing the Primary width and widening the old grid's pitch on its own. Both close as findings — at k=3 on one fixture and one model, for injected skill text — so the `--also-stage` A/B has not run live and the flag's evidence is its contract tests; the round's two infrastructure reruns went to the fixture's commit signing and to an operator write during a trial, and the `diagramming-obsidian` verify-exit sentence stayed out of it, deferred (D-066, D-068, D-069). | [eval](specs/eval.md) · [obsidian](specs/obsidian.md) · [skill-system](specs/skill-system.md) |
 | 6.6.1 | — | the CLI on Codex's PATH | **next ← we are here** | The eight CLI-backed skills stop reporting `command not found` on Codex: its install path gains `npm install -g github:GregoryHo/arcforge#v<version>`, which puts the same tagged CLI on the `PATH` Codex shells inherit, so skills keep calling the bare `arcforge` and D1/D9 are untouched. A patch: no new command or flag and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`; the README's two copies of the tag become a `check:versions` location (D-070). | [codex-harness](specs/codex-harness.md) |
-| 6.7.0 | — | a harness-neutral runner for eval trials | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) |
+| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other hook stays Claude Code only (D-073). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) |
 
 > Un-scheduled ideas live in the [Backlog](BACKLOG.md); a wish graduates into a
 > version (row + spec + Decision Log entry) when picked.
@@ -391,7 +391,7 @@ reverse one, append a superseding entry (see AGENTS.md).
 ### D-013 — Codex packaging ships at 6.1.0, skills only
 - Date: 2026-09-03
 - Version: 6.1.0
-- Status: Accepted
+- Status: Accepted · partially superseded by D-073
 - Extends: D-002
 - Decision: arcforge ships as a Codex CLI plugin over the same source tree: a
   second manifest pair (`.codex-plugin/plugin.json` + `.agents/plugins/marketplace.json`),
@@ -978,7 +978,7 @@ reverse one, append a superseding entry (see AGENTS.md).
 ### D-039 — The Codex boundary stays where D-013 drew it this cycle
 - Date: 2026-09-30
 - Version: 6.2.0
-- Status: Accepted
+- Status: Accepted · partially superseded by D-073
 - Decision: Proposed: 6.2.0 leaves the Codex boundary unchanged — the seven
   CLI-backed skills keep reporting `command not found`, the hooks get no
   Codex-native implementation, cross-skill handoffs keep the slash notation,
@@ -3266,3 +3266,55 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Cost accepted: The notation question is closed on one measured handoff, not
   on the set; a handoff that fails on Codex later reopens it with this scenario
   as the template.
+
+### D-073 — secrets-guard runs on Codex, through a Codex-only registry the user trusts
+- Date: 2026-12-18
+- Version: 6.7.0
+- Supersedes: D-013 (clause 3)
+- Supersedes: D-039 (clause 2)
+- Status: Accepted
+- Decision: One hook crosses to Codex: `secrets-guard`, warn-only as on
+  Claude Code (hooks B-3 unchanged). `.codex-plugin/plugin.json` declares
+  `"hooks": "./hooks/codex.json"`, a registry that holds that one PreToolUse
+  command and nothing else; its entry, `hooks/secrets-guard/codex.js`, maps
+  Codex's `apply_patch` payload to the Write/Edit inputs `main.js` already
+  scans and passes every other payload through. `hooks/claude-code.json` stays
+  out of Codex's reach and `hooks/hooks.json` stays forbidden; `check:hooks` <!-- doc-ref-lint: ignore R1 names the path that must NOT exist; its absence is the guard (check:hooks) -->
+  allowlists the Codex registry's one command. Superseded here: D-013's third
+  clause, skills as the only component that loads on Codex, and D-039's second,
+  hooks with no Codex-native implementation. D-013's manifest pair, version
+  parity and registry rename stand.
+- Why: The `codex-hooks-adapter` wish said the blocker was ownership and trust,
+  not protocol, and the measurement in #329 (codex-cli 0.179.0) settled both.
+  Codex runs no plugin hook the user has not trusted, from a plugin or from
+  `$CODEX_HOME` alike, so shipping the hook hands the user a decision rather
+  than a chore that one grant defeats, which is what codex-harness B-2 refused
+  to rely on for the Claude Code registry. The maintainer chose this route on
+  2026-12-18 over a README recipe for the user's own `hooks.json`: that recipe
+  meets the same trust gate and must name an absolute path into a versioned
+  install, which goes stale on the next upgrade, where a plugin hook gets
+  `${PLUGIN_ROOT}`. Only `secrets-guard` crosses because only it is useful
+  without Claude Code's transcript format, tool names or PreCompact protocol.
+- Verification: Unit: `hooks/__tests__/secrets-guard-codex.test.js` pins the
+  patch mapping on the payload shapes #329 recorded, the allowlists carried
+  over from `main.js`, and the entry process's output;
+  `hooks/__tests__/hooks-schema.test.js` pins the manifest value and the
+  registry allowlist, which admits no hook key beyond `type` and `command`.
+  Live, 2026-12-18, codex-cli 0.179.0, an isolated
+  `CODEX_HOME` with this tree installed from the local marketplace: the
+  startup review listed one hook, `PreToolUse`, source
+  `arcforge@arcforge-dev`, command resolved to the cache path; trusted through
+  `/hooks` with no bypass flag, one TUI turn that wrote an AKIA-shaped key with
+  `apply_patch` showed the warning under the hook line and the file was
+  written. After a one-byte change to a file in the installed plugin, the next
+  start asked for review again. No hook code shared with Claude Code changed;
+  `hooks/claude-code.json` and `main.js` are untouched.
+- Residual: The warning shows in the TUI only; `codex exec` prints that the
+  hook completed and not what it said. Trust is pinned to the plugin's content
+  hash, so every upgrade asks again, and a user who declines runs Codex without
+  the guard and without a reminder. Codex labels it "Unnamed hook". The mapping
+  reads `apply_patch` and `Bash` as codex-cli 0.179.0 sends them; a Codex
+  release that renames either silently stops the scan.
+- Cost accepted: A second registry and a second entry point to keep in step
+  with Codex's payload, and a Codex install that now asks its user one trust
+  question it did not ask before.
