@@ -111,6 +111,14 @@ fails if a file reappears there.
 - Use `${CLAUDE_PLUGIN_ROOT}` (with braces) for all path references
 - Handler types: `command` (shell), `prompt` (LLM evaluation), `agent` (multi-turn subagent)
 
+`hooks/codex.json` is the Codex registry, named only by
+`.codex-plugin/plugin.json`. It carries one command, `secrets-guard`'s Codex
+entry (`hooks/secrets-guard/codex.js`, which maps Codex's payload and calls the
+same `evaluate`), and `check:hooks` allowlists exactly that. A Claude Code hook
+does not go there by adding a line: running another hook on Codex is a decision
+(D-073), and the allowlist edit is how it is recorded. Its commands use
+`${PLUGIN_ROOT}`, Codex's placeholder.
+
 ## Module Pattern
 
 ```js

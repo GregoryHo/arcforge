@@ -1,6 +1,6 @@
 # hooks — spec
 
-> Status: shipped v6.5.1 · [ROADMAP](../ROADMAP.md)
+> Status: shipped v6.5.1 · extended by 6.7.0 (next) · [ROADMAP](../ROADMAP.md)
 > Living document — keep in sync with the shipped behavior; record the *why* of any
 > change in the ROADMAP Decision Log.
 
@@ -35,9 +35,16 @@ down, never block the user, and never observe them uninvited.
   registrations live in `hooks/claude-code.json`, loaded because
   `.claude-plugin/plugin.json` declares it. The conventional `hooks/hooks.json` <!-- doc-ref-lint: ignore R1 names the path that must NOT exist; its absence is the guard (check:hooks) -->
   stays empty: it is the path a second harness auto-discovers plugin hooks at,
-  and these hooks are Claude Code's alone (see
+  and these registrations are Claude Code's alone (see
   [codex-harness](codex-harness.md)). `npm run check:hooks` gates both halves —
   the declaration and the emptiness.
+- **B-1b `secrets-guard` also runs on Codex, from a registry of its own
+  (6.7.0).** `hooks/codex.json`, named only by `.codex-plugin/plugin.json`,
+  registers `secrets-guard`'s Codex entry and nothing else. B-2 through B-5 hold
+  there unchanged: the entry maps Codex's `apply_patch` payload onto the
+  Write/Edit inputs the scan already reads, the warning is the same, and nothing
+  is denied. It runs only after the Codex user trusts it, and its warning
+  renders in Codex's TUI, not in `codex exec` (codex-harness B-2b, D-073).
 
 ### Safety contract
 - **B-2 Fail-open, always.** A hook that throws — corrupt state file, full
@@ -237,3 +244,5 @@ implements fail-open is pinned in `.claude/rules/coding-standards.md`.
   concurrent PostToolUse hooks (B-9).
 - **D-065** — from 6.5.1 the diary transcript parse reads at most the
   transcript's last 8 MiB (B-7).
+- **D-073** — from 6.7.0 `secrets-guard` runs on Codex through
+  `hooks/codex.json`, warn-only as here (B-1b).

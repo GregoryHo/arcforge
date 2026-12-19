@@ -44,6 +44,14 @@ denies the tool call — you stay in control of what happens next.
 Lines and paths that look like tests, examples, or fixtures are exempt, so the
 usual false positives stay quiet.
 
+This is also the one arcforge hook that runs on Codex CLI. There a file change
+is a single `apply_patch` call, and the hook scans the lines each added or
+updated file gains, with the same patterns and exemptions. Codex runs it only
+after you trust it — at the *Hooks need review* prompt the first time you start
+Codex after installing or upgrading arcforge, or later with `/hooks` — and
+shows the warning in the interactive TUI; `codex exec` reports only that the
+hook ran.
+
 ### `compact-suggester` — a nudge when the session gets long
 
 Counting tool calls, it suggests `/compact` at 50 and then every 25 after that.

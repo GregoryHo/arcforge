@@ -10,8 +10,9 @@
  * Also proves the registration-path half, which is the leak guard: the Claude
  * Code manifest declares exactly `./hooks/claude-code.json` (the only thing that
  * loads the registry now that it is off the conventional name), the Codex
- * manifest declares nothing, and neither `hooks.json` nor `hooks/hooks.json`
- * exists for Codex to auto-discover.
+ * manifest declares exactly `./hooks/codex.json`, that file holds only the
+ * allowlisted secrets-guard command (D-073), and neither `hooks.json` nor
+ * `hooks/hooks.json` exists for Codex to auto-discover.
  */
 
 const { describe, it } = require('node:test');
@@ -22,11 +23,13 @@ const path = require('node:path');
 
 const {
   validateHooksJson,
+  validateCodexHooksJson,
   validateManifestHooks,
   findCodexDiscoverablePaths,
   validateNoCodexDiscoverablePaths,
   MANIFESTS,
   CODEX_DISCOVERED_PATHS,
+  CODEX_HOOK_COMMANDS,
 } = require('../../scripts/check-hooks-schema');
 
 // The literal placeholder every valid command must contain. Kept in one const so
@@ -99,10 +102,10 @@ describe('check-hooks-schema — the registration path', () => {
     assert.deepStrictEqual(validateManifestHooks(reads), []);
   });
 
-  it('pins the Claude Code manifest to the renamed registry and the Codex one to silence', () => {
+  it('pins each manifest to its own registry', () => {
     assert.deepStrictEqual(MANIFESTS, [
       { file: '.claude-plugin/plugin.json', expectedHooks: './hooks/claude-code.json' },
-      { file: '.codex-plugin/plugin.json', expectedHooks: null },
+      { file: '.codex-plugin/plugin.json', expectedHooks: './hooks/codex.json' },
     ]);
   });
 
@@ -131,22 +134,24 @@ describe('check-hooks-schema — the registration path', () => {
     assert.strictEqual(errors.length, 1);
   });
 
-  it('rejects a Codex manifest that declares a hooks key', () => {
-    const errors = validateManifestHooks([
-      {
-        file: '.codex-plugin/plugin.json',
-        expectedHooks: null,
-        status: 'ok',
-        manifest: { hooks: './hooks/claude-code.json' },
-      },
-    ]);
-    assert.strictEqual(errors.length, 1);
-    assert.ok(errors[0].includes('must stay silent'));
-  });
+  for (const hooks of ['./hooks/claude-code.json', './hooks/hooks.json', undefined]) {
+    it(`rejects a Codex manifest whose hooks is ${JSON.stringify(hooks)}`, () => {
+      const errors = validateManifestHooks([
+        {
+          file: '.codex-plugin/plugin.json',
+          expectedHooks: './hooks/codex.json',
+          status: 'ok',
+          manifest: hooks === undefined ? {} : { hooks },
+        },
+      ]);
+      assert.strictEqual(errors.length, 1);
+      assert.ok(errors[0].includes('./hooks/codex.json'));
+    });
+  }
 
   it('reports a missing manifest rather than passing vacuously', () => {
     const errors = validateManifestHooks([
-      { file: '.codex-plugin/plugin.json', expectedHooks: null, status: 'missing' },
+      { file: '.codex-plugin/plugin.json', expectedHooks: './hooks/codex.json', status: 'missing' },
     ]);
     assert.ok(errors.some((e) => e.includes('manifest missing')));
   });
@@ -202,5 +207,57 @@ describe('check-hooks-schema — the registration path', () => {
     const errors = validateNoCodexDiscoverablePaths(['hooks/hooks.json']);
     assert.strictEqual(errors.length, 1);
     assert.ok(errors[0].includes('leaks'));
+  });
+});
+
+describe('check-hooks-schema — the Codex registry (D-073)', () => {
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder
+  const GUARD = 'node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"';
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder
+  const OBSERVE = 'node "${PLUGIN_ROOT}/hooks/observe/main.js" post';
+  const codex = (hooks) => ({ hooks });
+  const guardGroup = (extra = {}) => ({
+    matcher: '.*',
+    hooks: [{ type: 'command', command: GUARD, ...extra }],
+  });
+
+  it('the shipped hooks/codex.json is valid', () => {
+    const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'codex.json'), 'utf-8'));
+    assert.deepStrictEqual(validateCodexHooksJson(config), []);
+  });
+
+  it('allowlists secrets-guard and nothing else', () => {
+    assert.deepStrictEqual([...CODEX_HOOK_COMMANDS], [GUARD]);
+  });
+
+  it('rejects a Claude Code hook copied into the Codex registry', () => {
+    const errors = validateCodexHooksJson(
+      codex({
+        PreToolUse: [guardGroup()],
+        PostToolUse: [
+          {
+            matcher: '.*',
+            hooks: [{ type: 'command', command: OBSERVE }],
+          },
+        ],
+      }),
+    );
+    assert.ok(errors.some((e) => e.includes('"PostToolUse" is not one Codex may run')));
+    assert.ok(errors.some((e) => e.includes('observe/main.js')));
+  });
+
+  it('rejects any hook key beyond type and command', () => {
+    const errors = validateCodexHooksJson(codex({ PreToolUse: [guardGroup({ async: true })] }));
+    assert.strictEqual(errors.length, 1);
+    assert.ok(errors[0].includes('async'));
+  });
+
+  it('rejects a registry that lost the secrets-guard command', () => {
+    const errors = validateCodexHooksJson(codex({ PreToolUse: [] }));
+    assert.deepStrictEqual(errors, [`hooks/codex.json: missing ${JSON.stringify(GUARD)}`]);
+  });
+
+  it('rejects a registry with no hooks object', () => {
+    assert.strictEqual(validateCodexHooksJson({}).length, 1);
   });
 });

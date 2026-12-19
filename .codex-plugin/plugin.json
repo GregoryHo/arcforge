@@ -11,10 +11,11 @@
   "license": "MIT",
   "keywords": ["skills", "tdd", "workflows", "planning", "review", "worktrees", "arcforge"],
   "skills": "./skills/core/",
+  "hooks": "./hooks/codex.json",
   "interface": {
     "displayName": "arcforge",
     "shortDescription": "Skills for disciplined coding work, quiet until the work needs them",
-    "longDescription": "arcforge gives an agent 16 self-contained skills — design exploration, task execution, test-first implementation, root-cause debugging, code review, session continuity. Each fires from its own description when the situation matches and stays out of the way otherwise, so there is no mandatory pipeline to enter through. On Codex all 16 skills load and 8 work in full; the other 8 shell out to the arcforge CLI, which Codex does not put on PATH, so install it once with npm install -g github:GregoryHo/arcforge (the README pins the tag) or those steps report command not found. Hooks, the learning subsystem, the eval harness and the unattended loop are Claude Code only.",
+    "longDescription": "arcforge gives an agent 16 self-contained skills — design exploration, task execution, test-first implementation, root-cause debugging, code review, session continuity. Each fires from its own description when the situation matches and stays out of the way otherwise, so there is no mandatory pipeline to enter through. On Codex all 16 skills load and 8 work in full; the other 8 shell out to the arcforge CLI, which Codex does not put on PATH, so install it once with npm install -g github:GregoryHo/arcforge (the README pins the tag) or those steps report command not found. One hook runs on Codex once you trust it: secrets-guard, which warns when a file change or a git commit command looks like it carries a credential and never blocks. The other hooks, the learning subsystem, the eval harness and the unattended loop are Claude Code only.",
     "developerName": "Gregory Ho",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Write"],

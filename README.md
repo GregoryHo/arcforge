@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/GregoryHo/arcforge/actions/workflows/ci.yml/badge.svg)](https://github.com/GregoryHo/arcforge/actions/workflows/ci.yml)
 
-arcforge is a skill toolkit for coding agents. It gives your agent 16 self-contained skills, a small CLI engine, and six background hooks — so disciplined workflows are available when the work needs them, and never in the way when it doesn't. Claude Code gets all of it; Codex CLI installs the skills.
+arcforge is a skill toolkit for coding agents. It gives your agent 16 self-contained skills, a small CLI engine, and six background hooks — so disciplined workflows are available when the work needs them, and never in the way when it doesn't. Claude Code gets all of it; Codex CLI installs the skills and the credential-warning hook.
 
 ## Why arcforge
 
@@ -55,16 +55,19 @@ npm install -g github:GregoryHo/arcforge#v6.6.0
 
 The third line puts the `arcforge` CLI on your `PATH`. Claude Code does that for every plugin it loads; Codex does not, so on Codex the CLI is a separate install. It needs Node.js and git, and it installs the same tagged release the plugin came from: keep the tag in step with the plugin version when you upgrade (see *Updating* below). If you also use arcforge on Claude Code, this global `arcforge` comes before the plugin's own on `PATH` there too, so a stale tag would serve Claude Code an older CLI as well. Without it, everything still loads, but the CLI steps of eight skills report `command not found`.
 
-All 16 skills load, listed as `arcforge:<name>`. Codex has no slash commands for skills: you invoke one from the composer's `$` mention picker, so every `/arcforge:<name>` spelling elsewhere in this README is Claude Code's. The same mapping covers the handoffs skills write to each other: wherever a skill says `/<name>` — `/tdd`, `/finishing` — that is the `arcforge:<name>` skill on Codex, reached from the same picker. **Skills are all that loads.** The rest of the toolkit is Claude Code only, and it is worth knowing which half you get:
+All 16 skills load, listed as `arcforge:<name>`. Codex has no slash commands for skills: you invoke one from the composer's `$` mention picker, so every `/arcforge:<name>` spelling elsewhere in this README is Claude Code's. The same mapping covers the handoffs skills write to each other: wherever a skill says `/<name>` — `/tdd`, `/finishing` — that is the `arcforge:<name>` skill on Codex, reached from the same picker. **Skills and one hook are all that loads.** The rest of the toolkit is Claude Code only, and it is worth knowing which half you get:
 
 | On Codex | Status |
 |---|---|
 | The 8 skills that need no engine — `using`, `brainstorming`, `speccing`, `executing`, `tdd`, `debugging`, `code-review`, `diagramming-obsidian` | Work fully |
 | The 8 skills that shell out to the `arcforge` CLI — `dispatching`, `looping`, `finishing`, `evaluating`, `learning`, `writing-skills`, `maintaining-obsidian`, `sessions` | Work once the CLI is installed with `npm install -g` as above; without it, their CLI steps report `command not found`, because Codex does not put a plugin's `bin/` on `PATH`. Where a step needs one of the Claude Code-only subsystems below, the command runs but that subsystem does not |
 | `sessions`, one of those eight | Handovers, resuming from a `.handovers/` file, the when-to-compact table, and, with the CLI installed, the named archive (`arcforge session`) work. The compaction indicator it describes does not appear: that line comes from a Claude Code hook, so on Codex you decide when to run the table yourself |
-| Hooks, the learning subsystem, the eval harness, the unattended loop | Do not run — they are built on Claude Code's hook protocol and on spawning `claude` |
+| `secrets-guard`, the credential warning | Runs once you trust it (below) |
+| The other five hooks, the learning subsystem, the eval harness, the unattended loop | Do not run — they are built on Claude Code's hook protocol and on spawning `claude` |
 
-arcforge's hooks ship in the same tree, but Codex never loads them. The registry is named `hooks/claude-code.json` and Claude Code finds it through the plugin manifest; Codex only auto-discovers `hooks/hooks.json`, which arcforge deliberately leaves empty. So there is no hook-trust prompt to answer and nothing for you to decline. <!-- doc-ref-lint: ignore R1 names the path that must NOT exist; its absence is the guard (check:hooks) -->
+One hook runs on Codex: `secrets-guard`, which warns when a file change or a `git commit` command looks like it carries a credential. It only warns; it never stops the write. Codex runs no plugin hook you have not trusted, so the first time you start Codex after installing, it shows **Hooks need review** with one arcforge `PreToolUse` hook listed. Trust it there or later with `/hooks`; if you decline, every skill still works and you simply get no warning. Codex asks again after each arcforge upgrade, because the trust is tied to the installed files. The warning appears in the interactive TUI, under the hook's line; `codex exec` shows only that the hook ran, not what it said.
+
+The other hooks ship in the same tree, but Codex never loads them. Their registry is named `hooks/claude-code.json` and only the Claude Code manifest names it; the Codex manifest names `hooks/codex.json`, which holds the one hook above, and Codex's default hook location, `hooks/hooks.json`, is deliberately left empty. <!-- doc-ref-lint: ignore R1 names the path that must NOT exist; its absence is the guard (check:hooks) -->
 
 The three user-invoked skills — `learning`, `looping`, `writing-skills` — stay explicit-intent gates on Codex. Codex has no `disable-model-invocation`, so each ships a skill-local `skills/core/<name>/agents/openai.yaml` setting `policy.allow_implicit_invocation: false`: the skill is kept out of the list Codex offers the model, and still runs when you pick it yourself.
 
@@ -125,7 +128,7 @@ Full per-skill detail lives in the **[Skills Reference](docs/guide/skills-refere
 
 ## Hooks
 
-Six components register on six Claude Code lifecycle events. They run in the background, add at most a few hundred tokens per session, and never block your work.
+Six components register on six Claude Code lifecycle events; on Codex only `secrets-guard` runs (see *Codex CLI* above). They run in the background, add at most a few hundred tokens per session, and never block your work.
 
 | Component | Event(s) | What it does |
 |---|---|---|
@@ -260,7 +263,7 @@ codex plugin add arcforge@arcforge-dev
 npm install -g github:GregoryHo/arcforge#v6.6.0
 ```
 
-The last line moves the CLI to the same release; use the tag of the version you just installed.
+The last line moves the CLI to the same release; use the tag of the version you just installed. On the next start Codex asks you to review the `secrets-guard` hook again.
 
 ## Acknowledgements
 

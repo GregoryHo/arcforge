@@ -29,16 +29,25 @@
  *     `"hooks": "./hooks/claude-code.json"`. Claude Code honours a manifest
  *     `hooks` path, and that declaration is the ONLY thing loading arcforge's
  *     hooks — the registry deliberately does not sit at the conventional name.
- *   - `.codex-plugin/plugin.json` must declare no `hooks` key. arcforge's hooks
- *     speak Claude Code's protocol and Codex must not run them. Silence here is
- *     a statement of intent, not the guard: the guard is the registry's
- *     filename plus the two absence checks below.
+ *   - `.codex-plugin/plugin.json` must declare exactly
+ *     `"hooks": "./hooks/codex.json"` (D-073). Codex runs one arcforge hook,
+ *     secrets-guard through its Codex entry, and that file is the only registry
+ *     Codex may be pointed at; `hooks/claude-code.json` speaks Claude Code's
+ *     protocol and must stay out of Codex's reach.
  *   - Nothing may sit at `hooks.json` or `hooks/hooks.json`. Those are the paths
  *     Codex auto-discovers plugin hooks at whether or not a manifest names them:
  *     a plugin whose manifest was silent still fired every hook it declared at
  *     `hooks/hooks.json`. Keeping both paths empty is what makes that leak
  *     structurally impossible instead of merely unlikely, so re-introducing
  *     either file is a finding even if nothing references it.
+ *
+ * And validates hooks/codex.json, the Codex registry, as an allowlist:
+ *   - its only event is PreToolUse and its only commands are CODEX_HOOK_COMMANDS,
+ *     so porting another hook to Codex is an edit here, not a line in JSON;
+ *   - matcher-groups carry only `matcher` and `hooks`, and each hook only `type`
+ *     and `command`. Codex's source parses a plugin hook file strictly and drops
+ *     the whole file over an unknown key; which other keys it accepts (`async`,
+ *     say) was not measured, so the registry uses none.
  *
  * CLI tier: prints a report and exits 0 (valid) / 1 (invalid).
  */
@@ -48,14 +57,21 @@ const path = require('node:path');
 
 const repoRoot = path.resolve(__dirname, '..');
 const HOOKS_REGISTRY = path.join(repoRoot, 'hooks', 'claude-code.json');
+const CODEX_REGISTRY = path.join(repoRoot, 'hooks', 'codex.json');
 
-// Each shipped plugin manifest and the exact `hooks` value it must carry —
-// `null` meaning "must declare no hooks key at all". Both are shipped files, so
-// a missing one is a finding rather than a skipped check.
+// Each shipped plugin manifest and the exact `hooks` value it must carry. Both
+// are shipped files, so a missing one is a finding rather than a skipped check.
 const MANIFESTS = [
   { file: '.claude-plugin/plugin.json', expectedHooks: './hooks/claude-code.json' },
-  { file: '.codex-plugin/plugin.json', expectedHooks: null },
+  { file: '.codex-plugin/plugin.json', expectedHooks: './hooks/codex.json' },
 ];
+
+// The whole of what Codex may run (D-073). Codex substitutes `${PLUGIN_ROOT}`
+// with the installed plugin's directory, as Claude Code does `${CLAUDE_PLUGIN_ROOT}`.
+const CODEX_HOOK_EVENTS = new Set(['PreToolUse']);
+// biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder Codex substitutes
+const CODEX_HOOK_COMMANDS = new Set(['node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"']);
+const CODEX_HOOK_KEYS = new Set(['type', 'command']);
 
 // The paths Codex auto-discovers plugin hooks at. Both must stay empty; see the
 // header for why an unreferenced file at either one is still a leak.
@@ -171,11 +187,55 @@ function validateHooksJson(config) {
 }
 
 /**
- * Assert each plugin manifest declares exactly the `hooks` value it owes: the
- * Claude Code manifest points at the renamed registry, the Codex one stays
- * silent. Pure over the read results — returns a list of error strings.
+ * Validate the parsed Codex registry against the allowlist above. Pure — returns
+ * a list of error strings (empty = valid).
  *
- * @param {{file: string, expectedHooks: string|null, status: 'ok'|'missing'|'unreadable', manifest?: object, error?: string}[]} reads
+ * @param {object} config - Parsed hooks/codex.json.
+ * @returns {string[]} error messages
+ */
+function validateCodexHooksJson(config) {
+  if (!config || typeof config !== 'object' || !config.hooks || typeof config.hooks !== 'object') {
+    return ['hooks/codex.json must have a top-level "hooks" object'];
+  }
+  const errors = [];
+  const seen = new Set();
+  for (const [event, groups] of Object.entries(config.hooks)) {
+    if (!CODEX_HOOK_EVENTS.has(event)) {
+      errors.push(`hooks/codex.json: event "${event}" is not one Codex may run (D-073)`);
+    }
+    for (const [i, group] of (Array.isArray(groups) ? groups : []).entries()) {
+      const where = `hooks/codex.json ${event}[${i}]`;
+      const extra = Object.keys(group ?? {}).filter((k) => !ALLOWED_GROUP_KEYS.has(k));
+      if (extra.length > 0) errors.push(`${where}: unknown matcher-group keys ${extra.join(', ')}`);
+      for (const [j, hook] of (Array.isArray(group?.hooks) ? group.hooks : []).entries()) {
+        const extraKeys = Object.keys(hook ?? {}).filter((k) => !CODEX_HOOK_KEYS.has(k));
+        if (extraKeys.length > 0) {
+          errors.push(
+            `${where}.hooks[${j}]: keys ${extraKeys.join(', ')} — only type and command are allowed (Codex drops a hook file over a key it does not know)`,
+          );
+        }
+        if (hook?.type !== 'command' || !CODEX_HOOK_COMMANDS.has(hook?.command)) {
+          errors.push(
+            `${where}.hooks[${j}]: ${JSON.stringify(hook?.command)} is not a command Codex may run (D-073)`,
+          );
+        } else {
+          seen.add(hook.command);
+        }
+      }
+    }
+  }
+  for (const command of CODEX_HOOK_COMMANDS) {
+    if (!seen.has(command)) errors.push(`hooks/codex.json: missing ${JSON.stringify(command)}`);
+  }
+  return errors;
+}
+
+/**
+ * Assert each plugin manifest declares exactly the `hooks` value it owes: the
+ * Claude Code manifest points at the renamed registry, the Codex one at the
+ * Codex registry. Pure over the read results — returns a list of error strings.
+ *
+ * @param {{file: string, expectedHooks: string, status: 'ok'|'missing'|'unreadable', manifest?: object, error?: string}[]} reads
  * @returns {string[]} error messages
  */
 function validateManifestHooks(reads) {
@@ -190,17 +250,9 @@ function validateManifestHooks(reads) {
       continue;
     }
     const declared = Object.hasOwn(read.manifest, 'hooks') ? read.manifest.hooks : undefined;
-    if (read.expectedHooks === null) {
-      if (declared !== undefined) {
-        errors.push(
-          `${read.file}: declares "hooks": ${JSON.stringify(declared)} — this manifest must stay silent about hooks (see this file's header)`,
-        );
-      }
-      continue;
-    }
     if (declared !== read.expectedHooks) {
       errors.push(
-        `${read.file}: "hooks" must be exactly ${JSON.stringify(read.expectedHooks)}, found ${JSON.stringify(declared)} — it is the only thing that loads the hook registry`,
+        `${read.file}: "hooks" must be exactly ${JSON.stringify(read.expectedHooks)}, found ${JSON.stringify(declared)} — it is the only thing that loads this host's hook registry`,
       );
     }
   }
@@ -260,9 +312,18 @@ function main() {
     process.exit(1);
   }
 
+  let codexConfig;
+  try {
+    codexConfig = JSON.parse(fs.readFileSync(CODEX_REGISTRY, 'utf8'));
+  } catch (err) {
+    console.error(`hooks-schema linter — cannot read/parse hooks/codex.json: ${err.message}`);
+    process.exit(1);
+  }
+
   const present = findCodexDiscoverablePaths(repoRoot);
   const errors = [
     ...validateHooksJson(config),
+    ...validateCodexHooksJson(codexConfig),
     ...validateManifestHooks(MANIFESTS.map(readManifest)),
     ...validateNoCodexDiscoverablePaths(present),
   ];
@@ -274,13 +335,14 @@ function main() {
 
   console.log(
     `hooks-schema linter — ${eventCount} events / ${groupCount} matcher-groups in ` +
-      `hooks/claude-code.json, ${MANIFESTS.length} manifests checked for their "hooks" value, ` +
+      `hooks/claude-code.json, hooks/codex.json checked against its ${CODEX_HOOK_COMMANDS.size}-command allowlist, ` +
+      `${MANIFESTS.length} manifests checked for their "hooks" value, ` +
       `${CODEX_DISCOVERED_PATHS.length} Codex-discovered paths checked for absence\n`,
   );
 
   if (errors.length === 0) {
     console.log(
-      'hooks/claude-code.json is valid, each manifest declares what it owes, and no ' +
+      'Both registries are valid, each manifest declares what it owes, and no ' +
         'Codex-discovered hooks path exists.',
     );
     process.exit(0);
@@ -293,12 +355,14 @@ function main() {
 
 module.exports = {
   validateHooksJson,
+  validateCodexHooksJson,
   validateManifestHooks,
   findCodexDiscoverablePaths,
   validateNoCodexDiscoverablePaths,
   ALLOWED_EVENTS,
   MANIFESTS,
   CODEX_DISCOVERED_PATHS,
+  CODEX_HOOK_COMMANDS,
 };
 
 if (require.main === module) {

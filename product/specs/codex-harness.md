@@ -4,7 +4,8 @@
 > Living document — keep in sync with the shipped behavior; record the *why* of any
 > change in the ROADMAP Decision Log.
 > Tracks: `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`,
-> `.claude-plugin/plugin.json`, `hooks/claude-code.json`,
+> `.claude-plugin/plugin.json`, `hooks/claude-code.json`, `hooks/codex.json`,
+> `hooks/secrets-guard/codex.js`,
 > `skills/core/*/agents/openai.yaml`, `package.json` (`bin`),
 > `scripts/check-version-sync.js`, `scripts/check-hooks-schema.js`
 
@@ -24,8 +25,8 @@ whole and fails halfway through a workflow.
   not; how arcforge's Claude Code hooks are kept out of Codex; the version-parity
   gate across the two manifests; the two install paths; the boundary as
   documented to users.
-- **Out of scope:** porting hooks, learning, or the loop to Codex
-  (`codex-hooks-adapter` and `runner-seam-learning-loop` are Backlog wishes);
+- **Out of scope:** porting any hook beyond `secrets-guard` (B-2b), learning, or
+  the loop to Codex (`runner-seam-learning-loop` is a Backlog wish);
   how eval trials run on Codex, which is [eval](eval.md) B-23;
   publishing the CLI to the npm registry, which B-3a does not need; narrowing
   what the Codex install copies — a local marketplace install copies the whole
@@ -39,16 +40,17 @@ whole and fails halfway through a workflow.
 
 - **B-1 One tree, two manifests.** Claude Code reads `.claude-plugin/`; Codex
   reads `.codex-plugin/plugin.json` plus `.agents/plugins/marketplace.json`. The
-  manifest pair, and the filename of the hook registry (B-2), are the *entire*
-  difference between the two targets: one `skills/` tree, one `hooks/` tree, one
+  manifest pair, and the hook registry each one names (B-2, B-2b), are the
+  *entire* difference between the two targets: one `skills/` tree, one `hooks/` tree, one
   engine, no per-host copy of any component, and no build step that emits one
   target from the other. Both Codex files are hand-maintained beside their
   Claude Code twins.
-- **B-2 Skills port; hooks are invisible to Codex by construction.** All sixteen
+- **B-2 Skills port; the Claude Code hooks are invisible to Codex by construction.** All sixteen
   skills load on Codex from a single `"skills": "./skills/core/"` entry and
   appear namespaced `arcforge:<name>`. Hooks, the learning subsystem, the eval
   harness and the unattended loop do not run there: they are built on Claude
-  Code's hook protocol and on spawning `claude`. Re-verified 2026-10-01 on
+  Code's hook protocol and on spawning `claude`. The one exception is B-2b's
+  `secrets-guard`, through a registry of its own. Re-verified 2026-10-01 on
   codex-cli 0.156.1 against a local-directory install of 6.1.1: all sixteen
   skill directories were installed, `codex debug prompt-input` listed thirteen
   `arcforge:<name>` entries with the three user-invoked ones absent (B-2a), and
@@ -60,16 +62,42 @@ whole and fails halfway through a workflow.
   arcforge's Claude-shaped hooks would otherwise execute inside Codex sessions.
   The registry therefore lives at `hooks/claude-code.json`, a path Codex does
   not look for, and `.claude-plugin/plugin.json` names it explicitly with
-  `"hooks": "./hooks/claude-code.json"`. The Codex manifest declares no `hooks`
-  key, and Codex does not read `.claude-plugin/plugin.json` at all when
-  `.codex-plugin/plugin.json` exists, so that declaration cannot reach it either.
+  `"hooks": "./hooks/claude-code.json"`. The Codex manifest names only
+  `./hooks/codex.json` (B-2b), and Codex does not read `.claude-plugin/plugin.json`
+  at all when `.codex-plugin/plugin.json` exists, so that declaration cannot
+  reach it either.
 
   `npm run check:hooks` gates all three halves: the Claude Code declaration is
-  exactly that path, the Codex manifest is silent, and neither `hooks.json` nor
+  exactly that path, the Codex declaration is exactly `./hooks/codex.json`, and neither `hooks.json` nor
   `hooks/hooks.json` <!-- doc-ref-lint: ignore R1 names the path that must NOT exist; its absence is the guard (check:hooks) --> exists. A file at either discovered path is a finding even
   when nothing references it, because discovery does not need a reference. What
   is deliberately *not* relied on: Codex's hook-trust gate, which asks the user
-  to hold a security boundary that one careless grant defeats.
+  to hold a security boundary that one careless grant defeats. B-2b does ask
+  for a grant, but for a hook written for Codex, not as the guard keeping
+  Claude Code's out.
+- **B-2b One hook crosses: `secrets-guard`, warn-only (D-073).** The Codex
+  manifest declares `"hooks": "./hooks/codex.json"`, whose one PreToolUse
+  command runs `hooks/secrets-guard/codex.js`. That entry translates and
+  decides nothing: Codex sends a file change as one `apply_patch` call with the
+  patch text in `tool_input.command`, so each added file becomes a Write of its
+  added lines and each updated file an Edit of its added lines, and the result
+  goes to the same `evaluate` Claude Code runs; a `Bash` payload already has
+  Claude Code's shape and passes through. Same patterns, same allowlists, same
+  warning, never a deny ([hooks](hooks.md) B-3, B-4).
+
+  Codex runs a plugin hook only once the user trusts it: at startup it shows
+  *Hooks need review* with this one hook listed, and `/hooks` trusts it.
+  Untrusted, it does not run and Codex says nothing more. The trust is pinned
+  to the plugin's content hash, so each upgrade asks again. The warning renders
+  in the TUI under the hook's line; `codex exec` reports only that the hook
+  completed. Measured on codex-cli 0.179.0 (#329, D-073).
+
+  `check:hooks` holds the registry to an allowlist: PreToolUse only, that one
+  command only, and no key beyond `type` and `command`. Codex's own source
+  parses a plugin hook file strictly and drops the whole file over an unknown
+  key; which keys it accepts beyond those two was not measured, so the
+  registry uses none. Porting another hook is a decision and an edit to that allowlist,
+  not a line of JSON.
 - **B-2a The explicit-intent gate is re-declared in Codex's own vocabulary.**
   `disable-model-invocation: true` is Claude Code's mechanism and buys nothing on
   Codex — verified against codex-cli 0.152.1, when the shipped set was fifteen
@@ -155,9 +183,10 @@ whole and fails halfway through a workflow.
   skills. The router carries that same per-host note below its Skill Map, whose
   rows are written in the Claude Code spelling; without it the index reads as a
   list of commands a Codex user cannot run. A Codex user
-  should be able to decide whether to install without running anything — and
-  without being handed a security chore: because of B-2 there is no hook-trust
-  prompt to answer and nothing to "leave untrusted".
+  should be able to decide whether to install without running anything, and
+  that includes the one trust question the install asks: the README names the
+  `secrets-guard` hook, says it only warns, that it shows in the TUI and not in
+  `codex exec`, and that declining it leaves every skill working (B-2b).
 
   The note is scoped to the whole toolkit, not to the table under it: **wherever
   a skill says `/<name>` — including the handoffs skills write to each other
@@ -199,16 +228,17 @@ whole and fails halfway through a workflow.
     resolving does not move the Claude Code-only subsystems: `arcforge learn`,
     `eval` and `loop` run on Codex but capture nothing from its sessions, and
     `eval` and `loop` still spawn `claude`, item four below.
-  - Residual: the hooks get no Codex-native implementation and do not run there
-    (B-2) — blocked on ownership and trust, not on protocol
-    (`codex-hooks-adapter`).
+  - Partly closed in 6.7.0 by D-073: `secrets-guard` runs on Codex once the
+    user trusts it (B-2b). Residual: the other five hooks do not run there —
+    session tracking reads Claude Code's transcript format, observation keys on
+    its tool names, and PreCompact's stdout contract is its own.
   - Residual: cross-skill handoffs keep the slash notation, read through the
     router's per-host note (B-6) — a host-neutral spelling reopens the frozen
     skill schema §4.1/§5 (`host-neutral-skill-handoffs`).
   - Partly closed in 6.7.0 by D-071: eval trials can run on Codex through
     the runner seam ([eval](eval.md) B-23), so a skill's behaviour on Codex
     can be measured; the measurement runs from the operator's machine and
-    adds nothing to what a Codex install loads, which stays skills only (B-2).
+    adds nothing to what a Codex install loads (B-2, B-2b).
     Residual: learning's enricher and curator and the loop still spawn
     `claude` (`runner-seam-learning-loop`).
 
@@ -220,7 +250,7 @@ The manifest pair — four hand-maintained files, each owned by one host:
 |---|---|---|
 | `.claude-plugin/plugin.json` | Claude Code | canonical `version`; `skills` as an array; `hooks` naming the registry |
 | `.claude-plugin/marketplace.json` | Claude Code | `owner`, `plugins[0].version`, `source: "./"` |
-| `.codex-plugin/plugin.json` | Codex CLI | mirrored `version`; `skills` as a string; `interface` block; no `hooks` |
+| `.codex-plugin/plugin.json` | Codex CLI | mirrored `version`; `skills` as a string; `hooks` naming `./hooks/codex.json`; `interface` block |
 | `.agents/plugins/marketplace.json` | Codex CLI | `interface.displayName`; `plugins[0].source` object; `policy` |
 | `skills/core/<name>/agents/openai.yaml` | Codex CLI | `interface` (required when present); `policy.allow_implicit_invocation` for the three user-invoked skills |
 
@@ -265,5 +295,8 @@ unless a bullet names a later version:
   the plugin's Codex payload unchanged (B-8).
 - **D-072** — the slash handoff is measured on both hosts and kept as written;
   the notation question stays closed until a measurement says otherwise (B-6).
+- **D-073** — 6.7.0 runs `secrets-guard` on Codex through a Codex-only
+  registry the user trusts; the other hooks stay Claude Code only (B-1, B-2,
+  B-2b, B-6, B-8).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).
