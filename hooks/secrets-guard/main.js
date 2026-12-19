@@ -19,6 +19,17 @@
 const { readStdinSync, parseStdinJson, output } = require('../../scripts/lib/utils');
 const { computeWriteContent } = require('../../scripts/lib/resulting-content');
 
+// `git commit`, with any git global options between the two words
+// (`git -c k=v commit`, `git -C dir commit`, `git --no-pager commit`). Only the
+// options that take a separate argument consume one, so `-c commit.gpgsign=false`
+// is read as an option value, never as the `commit` subcommand.
+const GIT_ARG = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
+const GIT_GLOBAL_OPTION =
+  String.raw`(?:-[cC]\s+${GIT_ARG}` +
+  String.raw`|--(?:git-dir|work-tree|namespace|config-env)\s+${GIT_ARG}` +
+  String.raw`|--[a-z][\w-]*(?:=${GIT_ARG})?|-[pP])`;
+const GIT_COMMIT_RE = new RegExp(String.raw`\bgit(?:\s+${GIT_GLOBAL_OPTION})*\s+commit\b`);
+
 const SECRET_PATTERNS = [
   { name: 'AWS access key id', re: /\bAKIA[0-9A-Z]{16}\b/ },
   { name: 'private key block', re: /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/ },
@@ -113,7 +124,7 @@ function evaluate(input) {
 
   if (tool === 'Bash') {
     const command = input.tool_input?.command;
-    if (typeof command !== 'string' || !/\bgit\s+commit\b/.test(command)) return null;
+    if (typeof command !== 'string' || !GIT_COMMIT_RE.test(command)) return null;
     const findings = scanForSecrets(command);
     if (findings.length === 0) return null;
     return buildWarning(findings, 'the git commit command');
