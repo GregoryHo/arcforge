@@ -1,7 +1,7 @@
 {
   "name": "arcforge",
   "version": "6.6.0",
-  "description": "Skill-based autonomous agent toolkit for Claude Code",
+  "description": "Skill-based autonomous agent toolkit for Claude Code and Codex CLI",
   "license": "MIT",
   "author": {
     "name": "Gregory Ho"

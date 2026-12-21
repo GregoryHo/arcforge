@@ -997,7 +997,7 @@ function Hooks({
         fontStyle: 'italic'
       }
     }, "working quietly.")),
-    sub: "Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them \u2014 session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work.",
+    sub: "Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them \u2014 session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work. On Codex CLI only the credential guard runs, once you trust it.",
     theme: t
   }), /*#__PURE__*/React.createElement("div", {
     "data-af-reveal": true,

@@ -1,6 +1,6 @@
 # Contributing to arcforge
 
-Welcome! arcforge is a skill-based agent toolkit for Claude Code. Contributions are welcome across skills, the CLI engine, and hooks. Keep in mind that skills target AI agents as their primary consumers, not just humans.
+Welcome! arcforge is a skill-based agent toolkit for Claude Code and Codex CLI: both load the skills from one source tree, and everything else — the hooks other than `secrets-guard`, learning, eval, the loop — is Claude Code only. Contributions are welcome across skills, the CLI engine, and hooks. Keep in mind that skills target AI agents as their primary consumers, not just humans.
 
 ## Table of Contents
 
@@ -210,7 +210,7 @@ Adding or removing a skill is a deliberate three-part edit in one commit:
 
 ### Self-Containment (D1)
 
-A skill directory is a **closed unit**. Nothing under `skills/<bucket>/<name>/` may require, import, or source anything outside that directory — not the engine, not a sibling skill. Engine functionality is reached exactly one way: a subprocess call to the bare `arcforge` CLI, which is on PATH because Claude Code adds every loaded plugin's `bin/` to it.
+A skill directory is a **closed unit**. Nothing under `skills/<bucket>/<name>/` may require, import, or source anything outside that directory — not the engine, not a sibling skill. Engine functionality is reached exactly one way: a subprocess call to the bare `arcforge` CLI, which is on PATH because Claude Code adds every loaded plugin's `bin/` to it, and on Codex because the user installs the same tagged release with `npm install -g` (Codex adds no plugin `bin/`; D-070).
 
 Skill prose must not name engine internals (`scripts/lib/...`) or rely on environment variables that aren't set in skill Bash. `CLAUDE_PLUGIN_ROOT` is hooks-only and verified UNSET in skill-triggered Bash; arcforge sets no variable of its own.
 
