@@ -20,7 +20,7 @@ decision *and* every reversal. How to maintain this file: [`product/AGENTS.md`](
 | 6.5.1 | `v6.5.1` | instrument repairs · flaky tests · bounded transcript parse, no measurement | **shipped** | Repairs to the instrument 6.5.0's round left in debt: a transcript keeps an Agent call's whole input and marks a tool result the host flagged as an error, with the `Bash` exit code when the result text carries one, and each row records the transcript format it was written under; a provider limit that lands after the agent's tool calls is recognised by the shape of the session's last message and leaves every scored pool; each trial's raw stream-json is kept beside its run; a preflight rerun keeps the record it replaces; and an A/B's grading files are named per arm, so the two arms no longer overwrite each other. Four flaky tests are fixed at their causes and a fifth, a jest worker crash, gets a reproduction attempt; the diary transcript parse reads at most its last 8 MiB (#172); and the CLI guide names the commands that have no human format and print the same JSON with or without `--json`. No new flag or command, and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`, so it ships as a patch without a live eval session (D-065). | [eval](specs/eval.md) · [hooks](specs/hooks.md) · [cli](specs/cli.md) |
 | 6.6.0 | `v6.6.0` | second staged skill directory · #184 handoff scenario · #185 layout V2 · #256 block model · one measurement round | **shipped** | An A/B's treatment can be given a second skill's directory beside the one it is injected with, through `--also-stage` — staged the way the first is, and named in one line the way the host lists a skill that is available, its body never injected (D-067). The `maintaining-obsidian` lint helpers' block model (#256) rides along on contract tests: it sits under `skills/`, so only a version with a measurement round can carry it. A minor because it adds an `arcforge eval` flag; the round, capped at about 45 trial sessions and run one live eval at a time at `61b19e46`, spent 7, each measurement behind an offline design gate, and read two ceilings and no A/B: the `executing` to `dispatching` handoff (#184), on `eval-executing-dispatch-acceptance`, whose two arms are injected with the same `executing` text and differ only in a staged `dispatching`, read baseline 3/3 in preflight, every baseline carrying the acceptance criteria into the subagent's brief byte for byte; and the `diagramming-obsidian` layout reference (#185), on `eval-diagramming-obsidian-layout-grid` Version 2 — its second and last design, six equal services in one row with no width named — read baseline 3/3, every baseline choosing the Primary width and widening the old grid's pitch on its own. Both close as findings — at k=3 on one fixture and one model, for injected skill text — so the `--also-stage` A/B has not run live and the flag's evidence is its contract tests; the round's two infrastructure reruns went to the fixture's commit signing and to an operator write during a trial, and the `diagramming-obsidian` verify-exit sentence stayed out of it, deferred (D-066, D-068, D-069). | [eval](specs/eval.md) · [obsidian](specs/obsidian.md) · [skill-system](specs/skill-system.md) |
 | 6.6.1 | — | the CLI on Codex's PATH | **next ← we are here** | The eight CLI-backed skills stop reporting `command not found` on Codex: its install path gains `npm install -g github:GregoryHo/arcforge#v<version>`, which puts the same tagged CLI on the `PATH` Codex shells inherit, so skills keep calling the bare `arcforge` and D1/D9 are untouched. A patch: no new command or flag and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`; the README's two copies of the tag become a `check:versions` location (D-070). | [codex-harness](specs/codex-harness.md) |
-| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other hook stays Claude Code only (D-073). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) |
+| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other hook stays Claude Code only (D-073). Three skill bodies come back under the 150-line soft cap — `learning`, `speccing` and `code-review` — with no behavioural instruction cut, each read not regressed on Codex and `code-review` on Claude Code as well (D-074). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
 
 > Un-scheduled ideas live in the [Backlog](BACKLOG.md); a wish graduates into a
 > version (row + spec + Decision Log entry) when picked.
@@ -3318,3 +3318,44 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Cost accepted: A second registry and a second entry point to keep in step
   with Codex's payload, and a Codex install that now asks its user one trust
   question it did not ask before.
+
+### D-074 — 6.7.0 brings three skill bodies under the soft cap, each read not regressed
+- Date: 2026-12-21
+- Version: 6.7.0
+- Status: Accepted
+- Decision: Three of the six skills in the **skill-body-trim** wish come back
+  to the 150-line soft cap in 6.7.0, with no behavioural instruction cut:
+  `learning` 190 → 147, its four reflection steps moved verbatim into
+  `references/reflecting.md` behind a pointer that keeps the five rules that
+  decide a reflection; `speccing` 168 → 150 and `code-review` 155 → 150, each
+  dropping red-flag and reference lines whose rule the body already states.
+  `diagramming-obsidian` (181), `evaluating` (171) and `dispatching` (158) stay
+  in the wish.
+- Why: The maintainer asked for the wish on 2026-12-21 with a cap of 12 eval
+  sessions. The three trimmed skills already had a reading of their current
+  text on Codex — D-071's preflights of 2026-12-17, injected and unstaged,
+  3/3 each — so their before cost nothing and the cap bought an after on
+  both hosts. The other three have no such reading, and under the instrument
+  each costs at least six sessions (a preflight of 3 per text, or an A/B
+  gated by one), so they wait for a round that can pay for them. 6.7.0 is the
+  next version that carries skill measurement (D-071, D-072); 6.6.1 carries
+  nothing under `skills/` (D-070).
+- Verification: Pre-registered before any session: a trimmed text holds when
+  every scored trial passes (eval B-4's non-regression bar). Codex, codex-cli
+  0.179.0, default model, `eval preflight --harness codex
+  --baseline-skill-file <trimmed SKILL.md>`, unstaged as the before was:
+  `eval-learning-marker-preservation` 3/3 (before 3/3),
+  `eval-speccing-no-bootstrap-unasked` 3/3 (3/3),
+  `eval-code-review-range-fidelity` 3/3 (3/3). Claude Code 2.1.353, default
+  model: `eval-code-review-range-fidelity` as a two-text A/B at k=1, the
+  current text 1/1 and the trimmed one 1/1, non-regression PASS. 11 sessions
+  of the 12; no error row. `test_line_budget` reads the new counts.
+- Residual: One scenario per skill, k=3 on Codex and k=1 on Claude Code, so
+  each reading is direction only at its k; all of them sit at ceiling, so
+  they can show a regression and never an improvement. The trials were
+  injected unstaged, so `learning`'s moved reflection steps were never in
+  front of one and the reflection path is unmeasured, as D-059 recorded for
+  `sessions`. `learning` and `speccing` were not run on Claude Code, and
+  neither `speccing`'s other two scenarios nor `code-review`'s
+  `eval-code-review-two-axis` and `eval-code-review-answering-feedback` ran.
+- Cost accepted: 11 trial sessions, and three skills still over the soft cap.
