@@ -390,3 +390,27 @@ When creating arrows in raw JSON, ensure four-way binding:
 4. Target shape's `boundElements` includes `{"id": "arrow_id", "type": "arrow"}`
 
 EA's `connectObjects()` handles all four automatically.
+
+## Saving with ea.create()
+
+Loads `/tmp/diagram.excalidraw` into EA and creates the vault file. Target file
+already present: remove it first —
+`await app.vault.adapter.remove('<folder>/<name>.excalidraw.md')` — then create.
+
+```javascript
+(async () => {
+  const ea = window.ExcalidrawAutomate;
+  ea.reset();
+  const json = JSON.parse(require('fs').readFileSync('/tmp/diagram.excalidraw', 'utf8'));
+  json.elements.forEach(el => { ea.elementsDict[el.id] = el; });
+  ea.setView('new');
+  await ea.create({ filename: '<name>', foldername: '<folder>', onNewPane: false, silent: true });
+  return 'Saved to vault';
+})()
+```
+
+## Mermaid shortcut
+
+For a simple flowchart under 10 elements, `ea.addMermaid()`
+is enough. Only the flowchart type yields native editable elements; other types
+fall back to SVG images.
