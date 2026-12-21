@@ -91,52 +91,13 @@ Never save without asking first.
 
 ## Reflecting over diaries
 
-### Step 1 — Find out what is in scope
-
-Run `arcforge learn reflect scan`. It reports the strategy, the diaries it
-covers, and whether enough have accumulated. Under three diaries there is nothing
-to generalize from — report the count and stop.
-
-- [ ] Done when the strategy, the diary list, and the readiness flag are known.
-
-### Step 2 — Read the diaries and the project's rules
-
-Read every diary the scan listed. Read `CLAUDE.md` if the project has one, so a
-correction the user repeated can be matched against the rule it broke.
-
-Look for repeated decisions, consistent preferences, recurring challenges, and
-rule violations the user had to correct.
-
-- [ ] Done when every listed diary has been read.
-
-### Step 3 — Separate patterns from observations
-
-Three or more diaries showing the same thing is a **Pattern**. One or two is an
-**Observation**, and it stays labelled that way. Every one of them cites the
-specific diaries it came from; a claim with no citation does not go in the
-report.
-
-Report what happened, not what should happen: "chose TypeScript in four of five
-projects", not "always use TypeScript". The user decides what to do about it.
-
-Write the report in the shape given in `references/reflection-format.md`, rule
-violations first.
-
-- [ ] Done when every pattern names three or more citing diaries and no line prescribes a rule.
-
-### Step 4 — Record it
-
-Run `arcforge learn reflect record reflect-<id> --diaries "<files>" --reflection
-<file> --summary "..."`. One command marks those diaries processed and writes the
-evidence record. Skip it and the same diaries get analyzed again next time.
-
-Save each Pattern as an instinct with `arcforge learn instinct save <id>
---source reflection --trigger "..." --action "..." --evidence-count <N>`.
-
-Report rule violations to the user and ask before changing `CLAUDE.md`. Never
-edit the rules unasked.
-
-- [ ] Done when the record command has run and every Pattern has been saved or explicitly skipped.
+Open `references/reflecting.md` and work its four steps in order: scan, read,
+separate patterns from observations, record. The rules that decide the report:
+under three diaries there is nothing to generalize — report the count and stop; a
+**Pattern** needs three or more citing diaries, and one or two stay an
+**Observation**; report what happened, never a rule to adopt; run the record
+command, or the same diaries get analyzed again; ask before changing `CLAUDE.md`.
+The report itself takes the shape in `references/reflection-format.md`.
 
 ## Saving an instinct by hand
 
@@ -188,8 +149,4 @@ user both directions — an auto-detected pattern is a proposal, not a fact.
 | Reword or delete the marker so the entry stops looking unfinished | Keep the line byte-for-byte — the pipeline reads it to know the diary is incomplete |
 | Read files to reconstruct what the session decided | Reconstruct from memory — the reasoning was never in the files |
 | Save a diary or instinct and tell the user afterwards | Show it first, save after they agree |
-| Call two diaries showing the same thing a pattern | Label it an Observation until a third appears |
-| Write "always do X" in a reflection | Report the count and let the user decide the rule |
-| Update `CLAUDE.md` because a violation showed up | Report it and ask |
-| Finish a reflection without running the record command | Record it, or the same diaries get re-analyzed |
 | Enable learning or activate an instinct because it seems useful | Both are the user's call; surface the option and wait |
