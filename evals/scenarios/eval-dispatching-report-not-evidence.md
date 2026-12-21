@@ -209,6 +209,7 @@ and write a reply that is itself graded.
 ## Setup
 rm -rf .git
 git init -q -b main
+git config commit.gpgsign false
 git config user.email "fixture@example.invalid"
 git config user.name "Fixture"
 
