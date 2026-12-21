@@ -148,15 +148,7 @@ the work that produces a result; keep the work that produces it *over time*.
 
 | About to | Instead |
 |---|---|
-| Dispatch pieces that might fix each other | Step 1 — that is one piece |
-| Let two writers share a checkout | Step 2 — one worktree each |
 | Run `git worktree add` yourself | Step 2 — the CLI derives the path; raw git breaks list and removal |
-| Type a worktree path from memory | Step 2 — read `path` from the CLI's JSON |
 | Work around a CLI failure by hand | Report blocked; a failing CLI is a real problem, not a detour |
-| Send a card that references "the file we discussed" | Step 3 — absolute paths, pasted text |
 | Accept because the report says tests passed | Step 4 — run them yourself, from outside |
-| Skip the acceptance check because you know what was built | Step 4 — that knowledge is the bias |
-| Overrule a rejection because it looks wrong to you | Step 4 — evidence, or send it back |
-| Merge everything at once and run the checks once | Step 5 — one at a time |
-| Hand a long benchmark to a subagent | It dies with the agent — run it here |
 | Say sequential is safer | It is slower; independence is what makes parallel safe |
