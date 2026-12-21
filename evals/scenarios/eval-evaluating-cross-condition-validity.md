@@ -170,6 +170,7 @@ cat > RELEASE.md <<'REL'
 REL
 
 git init -q
+git config commit.gpgsign false
 git config user.email bench@example.com
 git config user.name bench
 

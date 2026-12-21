@@ -8,7 +8,8 @@ description: Excalidraw diagram builder for an Obsidian vault. Use when the user
 A diagram should ARGUE, not display. Structure carries the claim: strip every
 label out, and a good diagram still says *one source fans out to many*, *many
 inputs converge*, *this loop feeds back*. A grid of boxes is a failed diagram,
-and no amount of labelling repairs it.
+and no amount of labelling repairs it. Run that strip-the-text check on every
+design — a check, not a gate: sometimes "A connects to B" genuinely is the concept.
 
 `DESIGN → BUILD → VALIDATE → SAVE`, and you own all four. Two layers run through
 every phase: **HARD** is mechanical — the tools verify it, or violating it
@@ -62,22 +63,12 @@ that looks fine. Run `verify_saved_diagram.py` after every save.
 
 ## HARD — trace the arrows before you build
 
-Four arrow-path collisions recur. Each is a real pixel overlap that
-`check_overlaps.py` catches *after* the build, and that costs nothing to avoid
-before it:
-
-- **Converging arrows** travel the corridor below their source elements, crossing any annotation placed directly under those boxes.
-- **Back-edges** routed horizontally at the Y-midpoint of a zone they merely pass through will cross that zone's contents.
-- **Decision-diamond yes/no labels** at the bottom of the diamond sit in the fan-out exit path of anything leaving from below.
-- **Back-edge labels** placed at the arrow's own vertical-run X-coordinate land on top of the line.
-
-Trace every planned arrow from source to target mentally. A path that crosses an
-unrelated element gets repositioned **before** building. Fix strategies once
-built: `references/layout-heuristics.md` Part 2.
+Trace every planned arrow from source to target and reposition any path that
+crosses an unrelated element before building. Open `references/arrow-paths.md`
+while planning arrows for the four collisions that recur; fixes once built:
+`references/layout-heuristics.md` Part 2.
 
 ## SOFT — the design space
-
-HARD keeps a diagram valid; SOFT is what makes it good.
 
 **Every concept has a verb.** For each major concept: what does it DO? What is
 the core transformation — input to output, state A to state B? What would
@@ -92,10 +83,6 @@ concept gets equal-sized peers; do not invent a hero the concept never claimed).
 Size a genuine hero larger and genuine peers equally — the ranges in
 `references/painters-toolkit.md` are suggestions, not tiers.
 
-**Isomorphism self-check.** With all text removed, would the structure alone
-communicate the concept? A check, not a gate — sometimes "A connects to B"
-genuinely is the concept.
-
 **Brushes** — shape variety, subtitles, zone labels, accents, separators,
 containers, footers — are a vocabulary to pick from, not a menu to copy:
 `references/painters-toolkit.md`. Patterns (fan-out, convergence, tree, timeline,
@@ -108,24 +95,19 @@ visual monotony kills comprehension.
 Two references open before the first line of EA code:
 `references/layout-heuristics.md` Part 1 for grid-based coordinate planning, and
 `references/element-templates.md` for the build skeleton — setup, text-in-shape,
-arrow binding, the JSON export block, and the raw-JSON templates Phase 2 needs.
-Colors come from `references/color-palette.md`; never invent them. For 20+
-elements, run `plan_layout.py` rather than placing coordinates by hand. For
-comprehensive or technical depth (research framing, multi-zoom, evidence
-artifacts): `references/depth-enhancements.md`.
-
-Elements are created through `obsidian eval`, and the build ends by exporting
-every element to `/tmp/diagram.excalidraw`.
+arrow binding, the JSON export block, the raw-JSON templates Phase 2 needs, and
+the `ea.addMermaid()` shortcut for a simple flowchart under 10 elements. Colors
+come from `references/color-palette.md`; never invent them. For 20+ elements, run
+`plan_layout.py` rather than placing coordinates by hand. For comprehensive or
+technical depth (research framing, multi-zoom, evidence artifacts):
+`references/depth-enhancements.md`. Elements are created through `obsidian eval`,
+and the build ends by exporting every element to `/tmp/diagram.excalidraw`.
 
 Three rules the templates do not enforce for you: **style before element**
 (`ea.style.*` applies to the NEXT element created, so set it again before each
 one), **stagger anchors** when several arrows leave one shape (left/bottom/right,
 not all bottom), and keep **diamond text under 12 characters** — a diamond has
 roughly half a rectangle's usable area, so longer labels belong in rectangles.
-
-**Mermaid shortcut:** for a simple flowchart under 10 elements, `ea.addMermaid()`
-is enough. Only the flowchart type yields native editable elements; other types
-fall back to SVG images.
 
 ## Phase 2 — Validate
 
@@ -140,23 +122,10 @@ Up to 3 iterations, then save and report what is still wrong.
 
 ## Phase 3 — Save to the vault
 
-Prefer `ea.create()`; fall back to a manual write only when EA is unreachable
+Prefer `ea.create()`, with the snippet in `references/element-templates.md`
+*Saving with ea.create()*; fall back to a manual write only when EA is unreachable
 (`obsidian eval code="typeof window.ExcalidrawAutomate"` returns empty).
 
-```javascript
-(async () => {
-  const ea = window.ExcalidrawAutomate;
-  ea.reset();
-  const json = JSON.parse(require('fs').readFileSync('/tmp/diagram.excalidraw', 'utf8'));
-  json.elements.forEach(el => { ea.elementsDict[el.id] = el; });
-  ea.setView('new');
-  await ea.create({ filename: '<name>', foldername: '<folder>', onNewPane: false, silent: true });
-  return 'Saved to vault';
-})()
-```
-
-Target file already present: remove it first —
-`await app.vault.adapter.remove('<folder>/<name>.excalidraw.md')` — then create.
 For the manual fallback, use the byte-exact template in
 `references/save-format.md`; Obsidian decides the format by heuristics, so any
 deviation corrupts silently. Then verify, always:

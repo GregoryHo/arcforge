@@ -140,14 +140,4 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
 
 ## Skill system
 
-- **skill-body-trim** — three SKILL.md bodies sit over the 150-line soft cap:
-  `diagramming-obsidian` 181, `evaluating` 171, `dispatching` 158 (body lines,
-  as `test_line_budget` counts them; it only warns). `sessions` was trimmed in
-  6.5.0 (D-059); `learning`, `speccing` and `code-review` in 6.7.0 (D-074).
-  The remedy is to move reference material into each skill's `references/`
-  and drop lines that restate a rule the body already gives, never to cut a
-  behavioural instruction. The risk is the 250-line hard cap, which fails the
-  build — `diagramming-obsidian` is nearest, 69 lines from it. A skill edit,
-  so it needs eval evidence and cannot ride a no-skills patch (D-019); none of
-  the three has a reading of its current text on record, so each costs at
-  least six sessions (a preflight of 3 per text).
+- ~~**skill-body-trim**~~ — graduated into 6.7.0 (D-074, D-075).
