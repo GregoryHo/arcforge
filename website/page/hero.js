@@ -255,7 +255,7 @@ function Hero({
       justifyContent: 'space-between',
       fontFamily: '"JetBrains Mono",monospace'
     }
-  }, /*#__PURE__*/React.createElement("span", null, "\u25C6 CLAUDE CODE \xB7 ZERO RUNTIME DEPENDENCIES"), /*#__PURE__*/React.createElement("span", null, "SCALE 1:1 \u2014 DRAFT 05.02.26 \u2014 SHEET 01/08")));
+  }, /*#__PURE__*/React.createElement("span", null, "\u25C6 CLAUDE CODE + CODEX \xB7 ZERO RUNTIME DEPS"), /*#__PURE__*/React.createElement("span", null, "SCALE 1:1 \u2014 DRAFT 05.02.26 \u2014 SHEET 01/08")));
 }
 function HeroSchematic({
   theme: t

@@ -1,6 +1,7 @@
-# Claude Code Hooks
+# Hooks
 
-Hooks for extending Claude Code behavior in arcforge.
+Hooks for extending Claude Code behavior in arcforge. One of them, `secrets-guard`,
+also runs on Codex CLI once the user trusts it; see *On Codex* below.
 
 ## Structure
 

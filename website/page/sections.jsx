@@ -402,7 +402,7 @@ function Hooks({theme:t}) {
         n="10"
         kicker="IMPLEMENTATION DETAIL · HOOKS"
         title={<>Six components, <em style={{color:t.brass,fontStyle:'italic'}}>working quietly.</em></>}
-        sub="Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them — session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work."
+        sub="Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them — session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work. On Codex CLI only the credential guard runs, once you trust it."
         theme={t}
       />
       <div data-af-reveal style={{background:t.card,border:`1px solid ${t.line}`,padding:'0 0'}}>

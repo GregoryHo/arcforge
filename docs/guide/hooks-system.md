@@ -2,7 +2,8 @@
 
 arcforge ships six hooks and wires them into Claude Code across six session
 events. They load automatically when the plugin is installed — there is nothing
-to configure, and nothing to add to your `settings.json`.
+to configure, and nothing to add to your `settings.json`. On Codex CLI only
+`secrets-guard` runs, after you trust it; its section below says how.
 
 Hooks run around the events of a session: it starts, you send a message, a tool
 is about to run, a tool just ran, the context is about to be compacted, the

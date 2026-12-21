@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Skill-based agent toolkit for Claude Code.
+Skill-based agent toolkit for Claude Code and Codex CLI. Claude Code loads all of it; Codex loads the skills and one hook, `secrets-guard` (D-073) — see *Packaging Targets* in `.claude/rules/architecture.md`.
 
 ## Commands
 
