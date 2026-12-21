@@ -127,6 +127,9 @@ anything, and each is easiest to break while telling yourself it is tidier:
 4. **A scenario edit invalidates its own history.** Old results describe the old
    scenario. Pooling across the edit reports an average of two experiments.
 
+A blocked gate is itself the finding: never lower a threshold, delete history, or
+edit a cached gate result so a blocked scenario proceeds.
+
 Claims surfacing during grading are candidates, not conclusions. Writing your own
 eval's observations back into the instruction under test closes a loop — the
 instruction trains the eval that then expands the instruction, precision drops,
@@ -138,38 +141,14 @@ and nothing outside ever disagrees. Surface them for a human to arbitrate.
 |---|---|
 | "The change is too small to measure" | Size does not predict behavioral effect. One clause can flip a verdict. |
 | "No time — measure after shipping" | Measurement after shipping is a postmortem. It cannot gate what already shipped. |
-| "The delta is positive, so it works" | A positive midpoint with an interval spanning zero is the shape of noise. |
-| "Both conditions passed, so the instruction works" | Both passing means the scenario did not discriminate. You measured nothing. |
 | "The baseline already passes — that proves it's unnecessary" | It proves the scenario is too easy. Redesign the trap before concluding anything. |
-| "Close enough to the trial minimum" | Below the minimum there is no interval, so there is no verdict to be close to. |
 | "The grader flagged weak assertions but the score is fine" | A high score on an assertion that tests the wrong thing is the failure, not the reassurance. |
 | "I already tried it by hand and it worked" | One run measures your luck. The claim is about behavior across trials. |
 | "It's documentation-only, so no measurement is needed" | An instruction *is* the behavior. Changing what the agent reads changes what it does. |
 | "I tightened the assertions, so the old baseline still stands" | It was scored by a different rubric. Re-run both sides. |
-
-## Red flags
-
-Catching yourself doing any of these means stop and go back to the phase named:
-
-- writing assertions before the claim exists — Phase 1
-- unable to say why the baseline fails, and running it anyway — Phase 2
-- choosing what is easy to check over what the claim is about — Phase 1
-- turning a judgment assertion into a string match so it can be code-graded — Phase 3
-- quoting a midpoint without the interval — Phase 4
-- re-running the run that came back wrong — Keeping the result pool honest
-- adding trials to a scenario whose baseline already passes — Phase 2
-- lowering a threshold, deleting history, or editing a cached gate result so a
-  blocked scenario proceeds — the block is the finding
 
 ## When the numbers will not move
 
 A delta that stays at zero through two honest redesigns is itself a result: the
 instruction may formalize what agents already do. Say that. A third redesign
 aimed at manufacturing a difference is no longer measurement.
-
-## References
-
-- `references/scenario-design.md` — trap construction, the answer-leak checklist,
-  response shape, and the design mistakes that waste the most runs (Phase 2).
-- `references/reading-results.md` — what each result shape licenses you to claim,
-  pool validity, and the redesign-or-abandon decision (Phase 4).
