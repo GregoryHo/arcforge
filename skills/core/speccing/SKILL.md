@@ -56,9 +56,9 @@ Promotion is three edits — two, absent a wish — made **before** any code:
    naming where it went (`references/conventions.md`). Work the user asked for
    directly never had a line, and skips this edit alone.
 2. Append a decision recording *which version, and why now*.
-3. Add the roadmap row and its spec — written from the template for a new area,
-   or this version's behaviors added to the area's existing living spec, never a
-   second file. Either way the spec's **Decisions** section carries that
+3. Add the roadmap row and its spec — from `references/templates.md` for a new
+   area, or this version's behaviors added to the area's existing living spec,
+   never a second file. Either way the spec's **Decisions** section carries that
    decision's id and the one-line reason it is cited — the first entry on a new
    spec, an addition on an existing one, never a swap. An existing spec's header
    follows its highest linking row from this edit on, not from the build — the
@@ -153,21 +153,3 @@ marker, before and after; shipping never invents the row it would move to.
 | "There is no product folder here, I'll start one" | Starting the ledger is the user's call. Offer; do not create. |
 | "The code is the real documentation" | Code says what. It has never said why, or what was rejected. |
 | "I'll record the decision after this merges" | Nobody reviews a log. Unmerged with the change, it is never written. |
-
-## Red flags
-
-Stop if you catch yourself:
-
-- Editing the `Decision:` or `Why:` of an entry that is already recorded.
-- Deleting a decision entry, or reusing an id that was freed.
-- Writing implementation code for a version that has no spec and no roadmap row.
-- Leaving zero or two `← we are here` markers behind.
-- Creating product state in a repo whose user never asked for it.
-- Merging a change to behavior with its spec untouched.
-
-## References
-
-- `references/templates.md` — the shapes of the four files, and the spec
-  template to write a new one from (steps 1 and 3).
-- `references/conventions.md` — decision-entry fields, the two supersede forms,
-  backlog graduation, and how a spec header tracks its version (steps 3–6).
