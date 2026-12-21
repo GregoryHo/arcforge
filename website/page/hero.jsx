@@ -79,7 +79,7 @@ function Hero({theme}) {
         padding:'0 80px',fontSize:11,color:t.dim,letterSpacing:2,justifyContent:'space-between',
         fontFamily:'"JetBrains Mono",monospace',
       }}>
-        <span>◆ CLAUDE CODE + CODEX CLI · ZERO RUNTIME DEPENDENCIES</span>
+        <span>◆ CLAUDE CODE + CODEX · ZERO RUNTIME DEPS</span>
         <span>SCALE 1:1 — DRAFT 05.02.26 — SHEET 01/08</span>
       </div>
     </section>
