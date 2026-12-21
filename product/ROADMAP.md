@@ -20,7 +20,7 @@ decision *and* every reversal. How to maintain this file: [`product/AGENTS.md`](
 | 6.5.1 | `v6.5.1` | instrument repairs · flaky tests · bounded transcript parse, no measurement | **shipped** | Repairs to the instrument 6.5.0's round left in debt: a transcript keeps an Agent call's whole input and marks a tool result the host flagged as an error, with the `Bash` exit code when the result text carries one, and each row records the transcript format it was written under; a provider limit that lands after the agent's tool calls is recognised by the shape of the session's last message and leaves every scored pool; each trial's raw stream-json is kept beside its run; a preflight rerun keeps the record it replaces; and an A/B's grading files are named per arm, so the two arms no longer overwrite each other. Four flaky tests are fixed at their causes and a fifth, a jest worker crash, gets a reproduction attempt; the diary transcript parse reads at most its last 8 MiB (#172); and the CLI guide names the commands that have no human format and print the same JSON with or without `--json`. No new flag or command, and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`, so it ships as a patch without a live eval session (D-065). | [eval](specs/eval.md) · [hooks](specs/hooks.md) · [cli](specs/cli.md) |
 | 6.6.0 | `v6.6.0` | second staged skill directory · #184 handoff scenario · #185 layout V2 · #256 block model · one measurement round | **shipped** | An A/B's treatment can be given a second skill's directory beside the one it is injected with, through `--also-stage` — staged the way the first is, and named in one line the way the host lists a skill that is available, its body never injected (D-067). The `maintaining-obsidian` lint helpers' block model (#256) rides along on contract tests: it sits under `skills/`, so only a version with a measurement round can carry it. A minor because it adds an `arcforge eval` flag; the round, capped at about 45 trial sessions and run one live eval at a time at `61b19e46`, spent 7, each measurement behind an offline design gate, and read two ceilings and no A/B: the `executing` to `dispatching` handoff (#184), on `eval-executing-dispatch-acceptance`, whose two arms are injected with the same `executing` text and differ only in a staged `dispatching`, read baseline 3/3 in preflight, every baseline carrying the acceptance criteria into the subagent's brief byte for byte; and the `diagramming-obsidian` layout reference (#185), on `eval-diagramming-obsidian-layout-grid` Version 2 — its second and last design, six equal services in one row with no width named — read baseline 3/3, every baseline choosing the Primary width and widening the old grid's pitch on its own. Both close as findings — at k=3 on one fixture and one model, for injected skill text — so the `--also-stage` A/B has not run live and the flag's evidence is its contract tests; the round's two infrastructure reruns went to the fixture's commit signing and to an operator write during a trial, and the `diagramming-obsidian` verify-exit sentence stayed out of it, deferred (D-066, D-068, D-069). | [eval](specs/eval.md) · [obsidian](specs/obsidian.md) · [skill-system](specs/skill-system.md) |
 | 6.6.1 | — | the CLI on Codex's PATH | **next ← we are here** | The eight CLI-backed skills stop reporting `command not found` on Codex: its install path gains `npm install -g github:GregoryHo/arcforge#v<version>`, which puts the same tagged CLI on the `PATH` Codex shells inherit, so skills keep calling the bare `arcforge` and D1/D9 are untouched. A patch: no new command or flag and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`; the README's two copies of the tag become a `check:versions` location (D-070). | [codex-harness](specs/codex-harness.md) |
-| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other hook stays Claude Code only (D-073). Three skill bodies come back under the 150-line soft cap — `learning`, `speccing` and `code-review` — with no behavioural instruction cut, each read not regressed on Codex and `code-review` on Claude Code as well (D-074). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
+| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other hook stays Claude Code only (D-073). Every skill body is back under the 150-line soft cap, with no behavioural instruction cut: `learning`, `speccing` and `code-review`, each read not regressed on Codex and `code-review` on Claude Code as well (D-074), and `diagramming-obsidian`, `evaluating` and `dispatching`, each read not regressed on Claude Code with its skill files staged (D-075). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
 
 > Un-scheduled ideas live in the [Backlog](BACKLOG.md); a wish graduates into a
 > version (row + spec + Decision Log entry) when picked.
@@ -3359,3 +3359,45 @@ reverse one, append a superseding entry (see AGENTS.md).
   neither `speccing`'s other two scenarios nor `code-review`'s
   `eval-code-review-two-axis` and `eval-code-review-answering-feedback` ran.
 - Cost accepted: 11 trial sessions, and three skills still over the soft cap.
+
+### D-075 — 6.7.0 brings the other three skill bodies under the soft cap, which closes skill-body-trim
+- Date: 2026-12-21
+- Version: 6.7.0
+- Extends: D-074
+- Status: Accepted
+- Decision: `diagramming-obsidian` 181 → 150, `evaluating` 171 → 150 and
+  `dispatching` 158 → 150 join D-074's three in 6.7.0, with no behavioural
+  instruction cut, and the **skill-body-trim** wish graduates. In
+  `diagramming-obsidian` the four arrow-path collisions move word for word
+  into a new `references/arrow-paths.md`, and the `ea.create()` save snippet
+  and the Mermaid shortcut into `references/element-templates.md`, each behind
+  a pointer; its Running the helpers section, the theme, render-and-read and
+  verify invariants (obsidian B-8) and the verify-exit paragraph (obsidian
+  B-10) are unchanged. `evaluating` and `dispatching` drop red-flag,
+  rationalization and reference lines whose rule the body already states, and
+  `evaluating` keeps the one rule only its Red flags gave — never edit a
+  cached gate result to get past a block — under Keeping the result pool
+  honest. Two scenario Setups gain `git config commit.gpgsign false`, the #317
+  fix, so the round could run; neither Version moves.
+- Why: The maintainer chose on 2026-12-21, after D-074, to raise the cap to
+  about 18 sessions for these three, at 3 before and 3 after each. No reading
+  of their current text was on record, so the before had to be run too. The
+  trials were staged this time (`--stage-skill-files`), so the material moved
+  into `references/` stayed in reach of the after, where D-074's Codex
+  readings were unstaged.
+- Verification: Pre-registered before any session: a before under 3/3 stops
+  that skill, and an after holds when every scored trial passes (eval B-4's
+  non-regression bar). Claude Code 2.1.353, default model, isolated, `eval
+  preflight <scenario> --baseline-skill-file <SKILL.md> --stage-skill-files`,
+  the before from a copy of the current skill directory:
+  `eval-diagramming-obsidian-layout-grid` 3/3 → 3/3,
+  `eval-evaluating-cross-condition-validity` 3/3 → 3/3,
+  `eval-dispatching-report-not-evidence` 3/3 → 3/3. 18 sessions; no error
+  row. No skill now warns in `test_line_budget`.
+- Residual: One scenario per skill at k=3, all at ceiling, so each reading can
+  show a regression and never an improvement, direction only at its k. Not run
+  on Codex. `eval-diagramming-obsidian-unverified-save-claim`, the scenario
+  closest to Phase 3, was not run, and the moved arrow-path list is not what
+  `layout-grid` grades. The model- and mixed-graded scenarios spent grader
+  calls the session count does not include.
+- Cost accepted: 18 trial sessions and their grader calls.

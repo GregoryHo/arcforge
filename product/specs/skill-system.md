@@ -100,12 +100,12 @@ situations to skills.
   and the preflight BLOCKed at ceiling: every baseline, with no
   `dispatching` body in reach, pasted the criteria word for word, so #184
   closes as a finding and the sentence ships on its text (D-068, D-069).
-  From 6.7.0 the `learning`, `speccing` and `code-review` bodies are back
-  under the 150-line soft cap with no behavioural instruction cut —
-  `learning`'s reflection steps live in its `references/reflecting.md` — and
-  each trimmed text is read not regressed on one scenario, at ceiling: the
-  trim claims no change in behaviour, so a non-regression reading is its
-  evidence (D-074).
+  From 6.7.0 every skill body is back under the 150-line soft cap with no
+  behavioural instruction cut — `learning`'s reflection steps live in its
+  `references/reflecting.md`, `diagramming-obsidian`'s arrow-path collisions
+  in its `references/arrow-paths.md` — and each trimmed text is read not
+  regressed on one scenario, at ceiling: the trim claims no change in
+  behaviour, so a non-regression reading is its evidence (D-074, D-075).
 
 ### The `sessions` skill
 - **B-10 A handover is five sections, every one filled.** Before writing, the
@@ -220,6 +220,9 @@ asserted by test (B-3).
   under the soft cap, reflection steps moved and restated lines dropped,
   each read not regressed at ceiling; the other three skills of
   **skill-body-trim** stay in the backlog (B-9).
+- **D-075** — 6.7.0 brings `diagramming-obsidian`, `evaluating` and
+  `dispatching` under the soft cap too, each read not regressed at ceiling
+  with its files staged, and **skill-body-trim** graduates (B-9).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).
 
