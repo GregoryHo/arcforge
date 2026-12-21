@@ -140,14 +140,9 @@ agreement without it.
 
 | About to | Instead |
 |---|---|
-| Dispatch the review with tests failing or unrun | Step 1 — report the failure and stop |
 | Use `HEAD~1` as the base | Step 2 — `git merge-base` against the base branch |
 | Tell the reviewer to "look at my recent changes" | Give resolved SHAs and the requirements |
 | Send the reviewer your summary of the change | Send the diff range; the summary is the claim under test |
-| Merge the two parts into one severity list | Step 4 — two verdicts, findings stay put |
-| Excuse a finding because the plan asked for it | Report it, labeled plan-mandated |
-| Accept "already validated upstream" and delete your check | Read the upstream code first |
-| Open with agreement, then verify | Verify, then answer |
 
 ## Before claiming the review is answered
 

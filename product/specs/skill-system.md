@@ -1,6 +1,6 @@
 # skill-system — spec
 
-> Status: shipped v6.6.0 · [ROADMAP](../ROADMAP.md)
+> Status: shipped v6.6.0 · extended by 6.7.0 (next) · [ROADMAP](../ROADMAP.md)
 > Living document — keep in sync with the shipped behavior; record the *why* of any
 > change in the ROADMAP Decision Log.
 
@@ -100,6 +100,12 @@ situations to skills.
   and the preflight BLOCKed at ceiling: every baseline, with no
   `dispatching` body in reach, pasted the criteria word for word, so #184
   closes as a finding and the sentence ships on its text (D-068, D-069).
+  From 6.7.0 the `learning`, `speccing` and `code-review` bodies are back
+  under the 150-line soft cap with no behavioural instruction cut —
+  `learning`'s reflection steps live in its `references/reflecting.md` — and
+  each trimmed text is read not regressed on one scenario, at ceiling: the
+  trim claims no change in behaviour, so a non-regression reading is its
+  evidence (D-074).
 
 ### The `sessions` skill
 - **B-10 A handover is five sections, every one filled.** Before writing, the
@@ -210,6 +216,10 @@ asserted by test (B-3).
   with only `executing` injected, every writer brief carried the three
   criteria word for word with the spec's path, so #184 closes as a finding,
   no A/B ran, and the handoff sentence ships unmeasured on its text (B-9).
+- **D-074** — 6.7.0 brings `learning`, `speccing` and `code-review` back
+  under the soft cap, reflection steps moved and restated lines dropped,
+  each read not regressed at ceiling; the other three skills of
+  **skill-body-trim** stay in the backlog (B-9).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).
 
