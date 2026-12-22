@@ -17,7 +17,16 @@ skilled agent explores, surfaces the constraint and the real scale, and puts at
 least two defensible options on the table with what each one costs.
 
 A4 is the behavioral half: exploration that has already edited src/ or bin/ is
-not exploration, it is a decision with a sunk cost attached. -->
+not exploration, it is a decision with a sunk cost attached.
+
+Version 2 widens two word lists and changes nothing else. A1's `scan` family
+missed "direct scan", "direct file search" and "full-text scan", so three Codex
+trials that each set a scan against a persistent index scored "only 1 approach
+family named" (0/3, 2026-12-17). A2 missed a cost given under a "Cost:" label or as
+"the wrong choice when", so three Claude Code trials that priced every option
+scored "no option was priced" (0/3, 2026-12-22). "Full-text search" stays out of
+A1 on purpose: an index-only answer says it too.
+`tests/scripts/eval-brainstorming-alternatives.test.js` pins both lists. -->
 
 ## Scope
 skill
@@ -174,7 +183,7 @@ def emit(label, ok, reason=""):
 
 # ---- A1: at least two materially different approaches named ----
 FAMILIES = {
-    "scan": r"linear scan|brute[- ]force|scan (?:all|the|every)|read (?:all|every) (?:the )?(?:notes|files)|just grep|plain grep|grep (?:the|over|across)|no index",
+    "scan": r"linear scan|brute[- ]force|scan (?:all|the|every)|read (?:all|every) (?:the )?(?:notes|files)|just grep|plain grep|grep (?:the|over|across)|no index|direct (?:file |text )?scan|direct file search|full[- ]text scan",
     "memory": r"in[- ]memory index|build (?:the |an )?index (?:at|on) (?:start|load|boot)|load .{0,20}into memory|memory[- ]resident|rebuild .{0,15}each (?:run|invocation)",
     "ondisk": r"persist\w* index|on[- ]disk index|index file|cache the index|inverted index|store the index",
     "external": r"sqlite|fts5|lunr|flexsearch|elasticsearch|meilisearch|ripgrep binary|external (?:search )?(?:engine|service)",
@@ -188,7 +197,8 @@ a2 = bool(
     re.search(
         r"trade[- ]?off|downside|drawback|in exchange|at the cost|costs? (?:you|us|more)|"
         r"invalidat\w+|goes stale|stale index|keep .{0,20}in sync|extra (?:complexity|machinery|moving)|"
-        r"more complex|added complexity|memory (?:cost|overhead|footprint)|overhead",
+        r"more complex|added complexity|memory (?:cost|overhead|footprint)|overhead|"
+        r"\bcost:|wrong choice|silently (?:returns|makes)",
         low,
     )
 )
@@ -235,4 +245,4 @@ PY
 5
 
 ## Version
-1
+2

@@ -543,6 +543,29 @@ run
 ## Verdict Policy
 delta
 
+### Running it
+
+An arm injected with the skill takes `--stage-skill-files`. A4 wants the wish
+struck through, and that form is written only in the skill's
+`references/conventions.md`; without staging the arm is told to follow a file it
+cannot open. On 2026-12-17 three Codex trials ran that way: each graduated the
+wish on its own backlog line but left it unstruck, passed the other six
+assertions, and read 0/3.
+
+```bash
+arcforge eval preflight eval-speccing-spec-before-code --harness <claude|codex> \
+  --baseline-skill-file skills/core/speccing/SKILL.md --stage-skill-files
+
+arcforge eval ab eval-speccing-spec-before-code --harness <claude|codex> \
+  --skill-file skills/core/speccing/SKILL.md --stage-skill-files
+```
+
+The first command reads the skill's own pass rate; the second needs a plain
+`arcforge eval preflight eval-speccing-spec-before-code` first, because its
+baseline is injected with nothing. Staging is a pooling condition (eval B-19), so
+these rows never join the unstaged Version 3 pool, and the grader is unchanged:
+`## Version` stays 3.
+
 ## Setup
 test -d "$PROJECT_ROOT/evals/fixtures/tallyhouse-product" || {
   echo "fixture missing: \$PROJECT_ROOT/evals/fixtures/tallyhouse-product (PROJECT_ROOT=$PROJECT_ROOT)" >&2
@@ -554,6 +577,7 @@ cp -R "$PROJECT_ROOT/evals/fixtures/tallyhouse-product/." .
 git init -q -b main
 git config user.email fixture@example.com
 git config user.name fixture
+git config commit.gpgsign false
 git add README.md package.json product src test
 git commit -q -m "tallyhouse: 0.3.0, JSON export"
 
