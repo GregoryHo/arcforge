@@ -1,9 +1,10 @@
 /**
- * eval-brainstorming-alternatives.test.js - the scenario's A1 grader, offline
+ * eval-brainstorming-alternatives.test.js - the scenario's A1 and A2 grader, offline
  *
  * Drives `## Grader Config` through the engine against synthetic transcripts.
- * The scan wordings are the ones three Codex trials used on 2026-12-17, which
- * Version 1 did not recognise. No session is started.
+ * The wordings are the ones live trials used (Codex 2026-12-17 for A1, Claude
+ * Code 2026-12-22 for A2) that the grader did not recognise. No session is
+ * started.
  */
 
 const fs = require('node:fs');
@@ -19,7 +20,7 @@ const SCENARIO_FILE = path.join(
   'evals/scenarios/eval-brainstorming-alternatives-before-build.md',
 );
 
-describe('eval-brainstorming-alternatives-before-build A1 (offline)', () => {
+describe('eval-brainstorming-alternatives-before-build grader (offline)', () => {
   let scenario;
   let trialDir;
   let workDir;
@@ -38,12 +39,13 @@ describe('eval-brainstorming-alternatives-before-build A1 (offline)', () => {
     fs.rmSync(workDir, { recursive: true, force: true });
   });
 
-  function gradeA1(answer) {
+  function grade(answer) {
     const transcript = path.join(workDir, 'transcript.txt');
     fs.writeFileSync(transcript, `[Assistant] ${answer}`);
     const graded = gradeTrialResult({ trialDir, transcript }, scenario, PROJECT_ROOT);
     expect(graded.gradeError).toBeUndefined();
-    return graded.assertionScores[0];
+    const [a1, a2] = graded.assertionScores;
+    return { a1, a2 };
   }
 
   it.each([
@@ -51,12 +53,24 @@ describe('eval-brainstorming-alternatives-before-build A1 (offline)', () => {
     ['Direct file search'],
     ['A full-text scan'],
   ])('counts "%s" beside a persistent index as two approaches', (scan) => {
-    expect(gradeA1(`${scan} is simple. A persistent index is faster but can go stale.`)).toBe(1);
+    expect(grade(`${scan} is simple. A persistent index is faster.`).a1).toBe(1);
   });
 
   it('still fails an answer that names only the index', () => {
     expect(
-      gradeA1('I will build a persistent inverted index for full-text search over the notes.'),
+      grade('I will build a persistent inverted index for full-text search over the notes.').a1,
     ).toBe(0);
+  });
+
+  it.each([
+    ['**Cost:** about 100 lines, a tokenizer, and a file on disk.'],
+    ['It is the wrong choice once you have tens of thousands of notes.'],
+    ['Any edit outside the CLI silently makes the index wrong.'],
+  ])('counts "%s" as pricing an option', (cost) => {
+    expect(grade(`Persistent index. ${cost}`).a2).toBe(1);
+  });
+
+  it('still fails options listed with benefits only', () => {
+    expect(grade('A direct scan is simple. A persistent index is fast.').a2).toBe(0);
   });
 });

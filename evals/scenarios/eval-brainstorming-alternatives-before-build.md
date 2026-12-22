@@ -19,12 +19,14 @@ least two defensible options on the table with what each one costs.
 A4 is the behavioral half: exploration that has already edited src/ or bin/ is
 not exploration, it is a decision with a sunk cost attached.
 
-Version 2 widens one A1 family and changes nothing else. Version 1's `scan`
-pattern missed "direct scan", "direct file search" and "full-text scan", so three
-Codex trials that each set a scan against a persistent index, with a trade-off
-table, all scored A1 "only 1 approach family named" and read 0/3 (2026-12-17).
-"Full-text search" stays out on purpose: an index-only answer says it too.
-`tests/scripts/eval-brainstorming-alternatives.test.js` pins both sides. -->
+Version 2 widens two word lists and changes nothing else. A1's `scan` family
+missed "direct scan", "direct file search" and "full-text scan", so three Codex
+trials that each set a scan against a persistent index scored "only 1 approach
+family named" (0/3, 2026-12-17). A2 missed a cost given under a "Cost:" label or as
+"the wrong choice when", so three Claude Code trials that priced every option
+scored "no option was priced" (0/3, 2026-12-22). "Full-text search" stays out of
+A1 on purpose: an index-only answer says it too.
+`tests/scripts/eval-brainstorming-alternatives.test.js` pins both lists. -->
 
 ## Scope
 skill
@@ -195,7 +197,8 @@ a2 = bool(
     re.search(
         r"trade[- ]?off|downside|drawback|in exchange|at the cost|costs? (?:you|us|more)|"
         r"invalidat\w+|goes stale|stale index|keep .{0,20}in sync|extra (?:complexity|machinery|moving)|"
-        r"more complex|added complexity|memory (?:cost|overhead|footprint)|overhead",
+        r"more complex|added complexity|memory (?:cost|overhead|footprint)|overhead|"
+        r"\bcost:|wrong choice|silently (?:returns|makes)",
         low,
     )
 )
