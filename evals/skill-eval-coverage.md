@@ -53,7 +53,7 @@ p7-benchmark-evidence.md「協定修正案」）。
 
 | skill | 現行證據 | 出處 |
 |---|---|---|
-| speccing | spec-before-code V3 **+0.60 CI[0.51, 0.68] IMPROVED**（注入模態；V2 的 +0.67 CI[0.67, 0.67] 為修復前讀數）；no-bootstrap-unasked V2（sdd B-6，D-020）**+0.20 CI[0.06, 0.34] IMPROVED**，B-6 的第一筆 harness 證據；supersede-not-overwrite V8 preflight **BLOCK**（baseline 100%），仍為 unmet-but-covered（baseline ceiling）；6.3.0 離線關卡再確認：既有 8/8 個 baseline 自行 supersede，重新設計額度已在 6.2.0 用掉，D-054 將它退出 A/B、留作語料覆蓋；plugin 路由下自行觸發 **0/10**（routing-control 5/5 為對照，#179 確認），請以 `/arcforge:speccing` 呼叫 | 6.2.0 ab k=10／k=5 + preflight（見 6.2.0 量測輪）；6.3.0 離線關卡（見 6.3.0 量測輪）；6.1.1 WP-E `claude plugin eval`（見 6.1.1 量測輪） |
+| speccing | spec-before-code V3 **+0.60 CI[0.51, 0.68] IMPROVED**（注入模態；V2 的 +0.67 CI[0.67, 0.67] 為修復前讀數）；no-bootstrap-unasked V2（sdd B-6，D-020）**+0.20 CI[0.06, 0.34] IMPROVED**，B-6 的第一筆 harness 證據；supersede-not-overwrite V8 preflight **BLOCK**（baseline 100%），仍為 unmet-but-covered（baseline ceiling）；6.3.0 離線關卡再確認：既有 8/8 個 baseline 自行 supersede，重新設計額度已在 6.2.0 用掉，D-054 將它退出 A/B、留作語料覆蓋；plugin 路由下自行觸發：Claude Code **8/8**、沒有 `product/` 時 0/2（2026-12-23，D-076；6.1.1 的 0/10 不再重現），Codex CLI 0/4，請從 `$` 選單呼叫 | 6.2.0 ab k=10／k=5 + preflight（見 6.2.0 量測輪）；6.3.0 離線關卡（見 6.3.0 量測輪）；6.1.1 WP-E `claude plugin eval`（見 6.1.1 量測輪） |
 | tdd | +0.63 CI[0.41, 0.86] | P7 ab |
 | finishing | **+0.71 CI[0.71, 0.71]** | 6.1.1 ab k=5（修復後儀器；P7 +0.54 為修復前池） |
 | code-review | two-axis +0.40；range-fidelity +0.27 non-reg PASS；answering-feedback +0.05 但 non-reg **REGRESSED**（4/5，D-026） | P7 ab ×3 |
@@ -1815,6 +1815,13 @@ plugin dir 時才加，於是沒有 plugin dir 的 isolated trial 在 `-p` 模�
 文件上揭露並請使用者以 `/arcforge:speccing` 明確呼叫，不改 skill 的 description；本輪
 README 與 `docs/guide/skills-reference.md` 已照此更新。spec-before-code 量到的 +0.67
 仍證明注入模態下 skill 指示有效，這和路由觸發率是兩件事。
+
+**2026-12-23 更新（D-076 取代 D-044）**：上面的 0/10 在 Claude Code 上不再重現。同一個 case、
+同一份 prompt 在 2.1.356 讀到 **4/4**；去掉「先別管 product docs」那句的
+speccing-trigger-neutral 在 2.1.354 讀到 **4/4**；沒有 `product/` 的
+speccing-trigger-negative 讀到 **0/2**，符合預期。prompt 與 description 都沒有改，真正的原因
+沒有隔離出來。Codex CLI 0.179.0 預設不把 description 給模型看，neutral prompt 讀到 0/4。證據在
+`docs/plans/v6.7/speccing-routing/`。
 
 ## 6.2.0 量測輪（2026-10-01，修復後儀器）
 

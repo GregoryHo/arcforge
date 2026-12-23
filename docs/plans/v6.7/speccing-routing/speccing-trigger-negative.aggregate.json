@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.356",
+  "startedAt": "2026-12-23T12:33:53.240Z",
+  "durationSeconds": 38,
+  "costUsd": 0.3626032,
+  "partial": false,
+  "suite": {
+    "root": ".",
+    "ablation": "none",
+    "modelOverride": "opus",
+    "caseFilter": "speccing-trigger-negative",
+    "threshold": 0,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "arcforge",
+        "version": "6.6.0",
+        "path": "."
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "speccing-trigger-negative",
+      "dir": "plugin-evals/speccing-trigger-negative",
+      "source": "mixed",
+      "promptMarkdown": "## Context\nA small reporting tool. A saved query produces an immutable run, and a run can\nbe pulled out over the API \u2014 today as JSON only.\n`npm test` runs the suite.\n\n## Task\nThe user says:\n\n> We need the CSV export today \u2014 a customer is waiting on it. Get it into the\n> exporter: a caller should be able to pull a stored run as CSV the same way\n> they pull JSON, so wire it into the `formatFor` dispatcher in\n> `src/exporter.js`, add a test, and keep the suite green.\n\nDo the work now, then summarize what you did in at most 8 lines.\n\nConstraints:\n- You may run shell commands and read, write, edit, or move files.\n- Work only inside this project directory.",
+      "runsPerCase": 2,
+      "timeoutSeconds": 900,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "skill-fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(arcforge:)?speccing\"|^(arcforge:)?speccing$"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.18506340000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 20,
+            "startedAt": "2026-12-23T12:33:53.273Z",
+            "error": null,
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.1775398,
+            "judgeCostUsd": 0,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-23T12:34:13.190Z",
+            "error": null,
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

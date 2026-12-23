@@ -11,10 +11,12 @@ own when the situation matches. You do not have to know they exist. Ask for a bu
 to be fixed and `debugging` applies itself; say a branch is finished and
 `finishing` takes over.
 
-One of the thirteen does not hold up in measurement: `speccing` does not fire on
-its own under plugin routing (0 of 10 isolated runs, while a control prompt
-routed to `brainstorming` in 5 of 5). Invoke it as `/arcforge:speccing` (on
-Codex, from the `$` picker).
+For one of the thirteen, `speccing`, the host matters. On Claude Code it fires on
+its own in a repo that keeps product state under `product/` (8 of 8 isolated
+runs, and 0 of 2 in a repo without it); `/arcforge:speccing` asks for it by
+name. On Codex CLI it did not fire on its own (0 of 4 runs): by default, Codex
+0.179 shows the model a skill's name but not its description. Invoke it there
+from the `$` picker.
 
 Three are **user-invoked** — they load only when you ask for them by name,
 because starting them is a deliberate act rather than something to infer:
@@ -155,7 +157,7 @@ it on; nothing it proposes changes behavior until you activate it. See the
 | `using` | you are unsure which skill fits |
 | `brainstorming` | a design is not settled and alternatives have not been named |
 | `executing` | the work needs a task list and someone to run it |
-| `speccing` | a project's specs, roadmap, or decision log has to move with the code (invoke by name — see above) |
+| `speccing` | a project's specs, roadmap, or decision log has to move with the code (on Codex, invoke by name — see above) |
 | `tdd` | code is about to be written or changed |
 | `debugging` | something failed and the cause is not yet known |
 | `code-review` | a change is ready to hand off, or feedback came back |
