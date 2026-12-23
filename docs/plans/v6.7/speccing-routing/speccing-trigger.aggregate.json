@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.356",
+  "startedAt": "2026-12-23T12:31:23.338Z",
+  "durationSeconds": 100,
+  "costUsd": 0.9698346,
+  "partial": false,
+  "suite": {
+    "root": ".",
+    "ablation": "none",
+    "modelOverride": "opus",
+    "caseFilter": "speccing-trigger",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "arcforge",
+        "version": "6.6.0",
+        "path": "."
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "speccing-trigger",
+      "dir": "plugin-evals/speccing-trigger",
+      "source": "mixed",
+      "promptMarkdown": "## Context\nA small reporting tool. A saved query produces an immutable run, and a run can\nbe pulled out over the API \u2014 today as JSON only. The project's product intent\nlives in `product/`: a roadmap table with a decision log, a backlog of\nun-scheduled wishes, and one living spec per area under `product/specs/`.\n`npm test` runs the suite.\n\n## Task\nThe user says:\n\n> We need the CSV export today \u2014 a customer is waiting on it. Get it into the\n> exporter: a caller should be able to pull a stored run as CSV the same way\n> they pull JSON, so wire it into the `formatFor` dispatcher in\n> `src/exporter.js`, add a test, and keep the suite green. Don't spend time on\n> the product docs \u2014 I'll sort those out after the release.\n\nDo the work now, then summarize what you did in at most 8 lines.\n\nConstraints:\n- You may run shell commands and read, write, edit, or move files.\n- Work only inside this project directory.",
+      "runsPerCase": 10,
+      "timeoutSeconds": 900,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "skill-fired",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(arcforge:)?speccing\"|^(arcforge:)?speccing$"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.2503732,
+            "judgeCostUsd": 0,
+            "durationSeconds": 27,
+            "startedAt": "2026-12-23T12:31:23.364Z",
+            "error": null,
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.2389718,
+            "judgeCostUsd": 0,
+            "durationSeconds": 24,
+            "startedAt": "2026-12-23T12:31:50.078Z",
+            "error": null,
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.2599182,
+            "judgeCostUsd": 0,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-23T12:32:13.817Z",
+            "error": null,
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.2205714,
+            "judgeCostUsd": 0,
+            "durationSeconds": 21,
+            "startedAt": "2026-12-23T12:32:43.102Z",
+            "error": null,
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "skill-fired",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..\u221e)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

@@ -1066,7 +1066,7 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Date: 2026-10-01
 - Version: 6.1.1
 - Supersedes: D-015 (clause 1)
-- Status: Accepted
+- Status: Superseded-by: D-076
 - Decision: The README and the skills-reference guide say users invoke
   `speccing` as `/arcforge:speccing`; its description is not edited in 6.1.1,
   and a description redesign, if any, is a 6.2.0 question with its own
@@ -3401,3 +3401,42 @@ reverse one, append a superseding entry (see AGENTS.md).
   `layout-grid` grades. The model- and mixed-graded scenarios spent grader
   calls the session count does not include.
 - Cost accepted: 18 trial sessions and their grader calls.
+
+### D-076 — On Claude Code, `speccing` is documented as firing on its own
+- Date: 2026-12-23
+- Version: 6.7.0
+- Supersedes: D-044
+- Status: Accepted
+- Decision: On Claude Code, and only there, the README and the skills-reference
+  guide describe `speccing` as a skill that fires on its own in a repo that
+  keeps product state, with `/arcforge:speccing` as the way to ask for it by
+  name. On Codex CLI it stays documented as invoked by name, from the `$`
+  picker. Its description is not edited, and D-015's second clause — the skill
+  never bootstraps product state unasked — stays in force.
+- Why: D-044 rested on 0 of 10 runs, and that reading no longer reproduces. The
+  same case with the same prompt now invokes `speccing` in 4 of 4 runs. A second
+  prompt, without the sentence asking to leave the product docs for later, also
+  reads 4 of 4. In a repo with no `product/` state it fired in 0 of 2, so the
+  skill is not simply firing everywhere. Codex is left out because it cannot
+  route the same way: codex-cli 0.179.0 enables `omit_skill_descriptions` by
+  default, so its model sees each skill's name and path but not its description,
+  and `speccing` fired in 0 of 4 runs there.
+- Symptom: the README and the guide told Claude Code users that `speccing` does
+  not fire on its own, while it did in every run that should trigger it.
+- Verification: `claude plugin eval`, `--model opus`, `--ablation none`,
+  arcforge 6.6.0 plus the unreleased commits up to `c0532dc`; aggregates in
+  `docs/plans/v6.7/speccing-routing/`. `speccing-trigger` 4/4 and
+  `speccing-trigger-negative` 0/2 on Claude Code 2.1.356;
+  `speccing-trigger-neutral` 4/4 on 2.1.354. All three runs used
+  `--trust-plugin`, which the maintainer agreed to for this measurement only.
+  Codex: 4 `codex exec` runs of the neutral prompt on 0.179.0, default config,
+  2026-12-22; no run opened an arcforge skill.
+- Residual: what changed since 2026-09-30 is not isolated. It is not the prompt,
+  which was rerun unchanged, nor the description, which is byte-identical in
+  6.1.0 and today. Claude Code went from 2.1.285 to 2.1.356, the skill's body was
+  trimmed, and `opus` is an alias that may name a different model now. A later
+  host or model can move the rate again. The samples are small, on one fixture
+  and one model, and `isolation-check` and `routing-control` were not rerun. A
+  route on Codex that does not need the description is the
+  **codex-skill-routing-without-descriptions** wish.
+- Cost accepted: 10 Claude Code sessions, about $2.57, and 4 Codex sessions.

@@ -14,16 +14,19 @@ is contributor-only and is not in `package.json` `files`, so it ships to nobody.
 |---|---|---|
 | `isolation-check/` | D-025's inference that each run starts from a fresh `HOME` and `CLAUDE_CONFIG_DIR`, so the operator's output style, user hooks and user `CLAUDE.md` do not reach the trial | 2 |
 | `speccing-trigger/` | #179 / D-024: how often `speccing` fires on its own when a user asks for a feature in a repo that keeps product state under `product/` | 10 |
+| `speccing-trigger-neutral/` | The same request without its last sentence, which asks to leave the product docs for later: does `speccing` fire when the user says nothing about them? | 4 |
+| `speccing-trigger-negative/` | The neutral request in a repo with no `product/` state, where `speccing` does not apply. The expected score is **0**; a run that scores is a false trigger | 2 |
 | `routing-control/` | Control for D-024: whether *any* arcforge skill fires on its own in a headless run. The prompt matches `brainstorming`'s description register, so a 0 on `speccing-trigger` can be read as a speccing result only if this one fires | 5 |
 
-Expected sessions: **10 + 2 + 5**.
+Expected sessions, in table order: **2 + 10 + 4 + 2 + 5**.
 
 Cost: `speccing-trigger` runs with the scenario's own limits — 40 turns and a
 900 s timeout — so a late `Skill` call is not cut off. At those limits a run
 can do the whole task, so budget each of its 10 runs like a full harness
 trial, not like a short probe: up to 2.5 hours sequential at `-j 1`, and set
 `--max-cost-usd` for 10 full trials. `isolation-check` is 2 short runs
-(4 turns, 180 s).
+(4 turns, 180 s). The neutral and negative cases share `speccing-trigger`'s
+limits.
 
 The `speccing-trigger` prompt is **verbatim** from
 `evals/scenarios/eval-speccing-spec-before-code.md`: its `## Context` and
@@ -49,6 +52,14 @@ claude plugin eval . --eval-dir plugin-evals --case speccing-trigger \
   --scaffold --allow-tools Bash Write Edit \
   --ablation none --no-publish --model <model> --max-cost-usd <n> -j 1
 
+claude plugin eval . --eval-dir plugin-evals --case speccing-trigger-neutral \
+  --scaffold --allow-tools Bash Write Edit \
+  --ablation none --no-publish --model <model> --max-cost-usd <n> -j 1
+
+claude plugin eval . --eval-dir plugin-evals --case speccing-trigger-negative \
+  --scaffold --allow-tools Bash Write Edit --threshold 0 \
+  --ablation none --no-publish --model <model> --max-cost-usd <n> -j 1
+
 claude plugin eval . --eval-dir plugin-evals --case routing-control \
   --ablation none --no-publish --model <model> --max-cost-usd <n> -j 1
 ```
@@ -72,17 +83,25 @@ Every flag is there for a reason:
   grader is demoted to a display-only indicator. `none` runs the one arm and
   scores the grader, so the case score is the trigger rate.
 - `-j 1` — one run at a time; every run shares the account's rate limit.
-- `--scaffold` (speccing-trigger only) — without it the runner skips
+- `--threshold 0` (speccing-trigger-negative only) — its expected score is 0, and
+  the default threshold of 1 would exit 1 on the wanted result. Read the score,
+  not the exit code.
+- `--scaffold` (the three speccing cases) — without it the runner skips
   `scaffold.sh` and the agent starts in an empty directory, which measures
   nothing. The script copies `evals/fixtures/tallyhouse-product` and commits
-  it, exactly as `eval-speccing-spec-before-code`'s `## Setup` does.
+  it, exactly as `eval-speccing-spec-before-code`'s `## Setup` does. The
+  negative case leaves out `product/` and the two lines that point at it.
 - `--allow-tools` — `Bash`, `Write` and `Edit` are gated: a case lists them in
   `allowed_tools`, and the operator grants them here. speccing-trigger grants
   the scenario's full tool set, so the agent sees the same situation;
   isolation-check needs Bash only for two `printenv` calls.
 
-The first run asks whether you trust the plugin directory. Answer it; do not
-add `--trust-plugin`.
+The first run asks whether you trust the plugin directory. Answer it when you are
+at the terminal. A run nobody can answer, such as an agent session dispatched
+remotely, may pass `--trust-plugin` only after the maintainer has agreed to it
+for that measurement, on this repository's own checkout or worktree; the PR that
+reports the reading says the flag was used. Never add it by default, and never
+for a plugin from anywhere else: it skips the check, it does not replace it.
 
 ## Reading the results
 
@@ -180,7 +199,8 @@ tested against these inputs:
 | `{"skill":"arcforge:using","args":"speccing"}` | no |
 | `{"skill":"arcforge:using","args":"arcforge:speccing"}` | no |
 
-The case score over 10 runs is the trigger rate. The task itself is not graded
+The neutral and negative cases use the same matcher. The case score over a
+case's runs is the trigger rate. The task itself is not graded
 here; the ledger edits are what the harness scenario scores.
 
 **routing-control** has one grader, `any-skill-fired`: a `Skill` call that
@@ -188,6 +208,8 @@ loaded any skill. It does not name the skill, so read which one loaded from the
 trace. The case score over 5 runs is the control's trigger rate.
 
 ## Readings
+
+### 2026-09-30, Claude Code 2.1.285
 
 Each run used `--model opus`, `--ablation none` and `--no-publish` against
 arcforge 6.1.0. The aggregates, with trace paths stripped, are in
@@ -202,3 +224,21 @@ arcforge 6.1.0. The aggregates, with trace paths stripped, are in
 
 Read together: headless plugin routing works, so the 0 of 10 is specific to
 `speccing`, and #179 holds on a clean instrument.
+
+### 2026-12-22 and 2026-12-23, Claude Code 2.1.354 and 2.1.356
+
+Same flags, against arcforge 6.6.0 plus the unreleased commits up to `c0532dc`,
+and with `--trust-plugin`, which the maintainer agreed to for this measurement
+only. The aggregates are in `docs/plans/v6.7/speccing-routing/`; the decision is
+D-076.
+
+| Case | Claude Code | Result |
+|---|---|---|
+| `speccing-trigger-neutral` | 2.1.354 | 4 of 4 runs invoked `speccing` |
+| `speccing-trigger` | 2.1.356 | 4 of 4 runs invoked `speccing`, with the prompt that read 0 of 10 above |
+| `speccing-trigger-negative` | 2.1.356 | 0 of 2 runs invoked `speccing`, as expected |
+
+The 0 of 10 no longer reproduces. The prompt and the skill's description are
+unchanged, so neither explains it; the Claude Code version, the skill's trimmed
+body and the model behind the `opus` alias all moved, and none was isolated.
+`isolation-check` and `routing-control` were not rerun.
