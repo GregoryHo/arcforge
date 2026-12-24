@@ -1,6 +1,6 @@
 # Contributing to arcforge
 
-Welcome! arcforge is a skill-based agent toolkit for Claude Code and Codex CLI: both load the skills from one source tree, and everything else — the hooks other than `secrets-guard`, learning, eval, the loop — is Claude Code only. Contributions are welcome across skills, the CLI engine, and hooks. Keep in mind that skills target AI agents as their primary consumers, not just humans.
+Welcome! arcforge is a skill-based agent toolkit for Claude Code and Codex CLI: both load the skills from one source tree, and everything else — the hooks other than `secrets-guard`, learning, eval, the loop — is Claude Code only, except `speccing-pointer`, a hook only Codex runs. Contributions are welcome across skills, the CLI engine, and hooks. Keep in mind that skills target AI agents as their primary consumers, not just humans.
 
 ## Table of Contents
 
@@ -270,7 +270,7 @@ hooks/
     README.md             # Hook documentation
 ```
 
-Six components are registered across six lifecycle events: `session-tracker` (SessionStart, Stop), `user-message-counter` (UserPromptSubmit), `secrets-guard` (PreToolUse), `observe` (PreToolUse, PostToolUse), `compact-suggester` (PostToolUse), and `pre-compact` (PreCompact).
+Six components are registered across six lifecycle events: `session-tracker` (SessionStart, Stop), `user-message-counter` (UserPromptSubmit), `secrets-guard` (PreToolUse), `observe` (PreToolUse, PostToolUse), `compact-suggester` (PostToolUse), and `pre-compact` (PreCompact). Codex runs two, from `hooks/codex.json`: `secrets-guard` (PreToolUse) and the Codex-only `speccing-pointer` (SessionStart).
 
 ### Hook Events
 

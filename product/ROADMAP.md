@@ -20,7 +20,7 @@ decision *and* every reversal. How to maintain this file: [`product/AGENTS.md`](
 | 6.5.1 | `v6.5.1` | instrument repairs · flaky tests · bounded transcript parse, no measurement | **shipped** | Repairs to the instrument 6.5.0's round left in debt: a transcript keeps an Agent call's whole input and marks a tool result the host flagged as an error, with the `Bash` exit code when the result text carries one, and each row records the transcript format it was written under; a provider limit that lands after the agent's tool calls is recognised by the shape of the session's last message and leaves every scored pool; each trial's raw stream-json is kept beside its run; a preflight rerun keeps the record it replaces; and an A/B's grading files are named per arm, so the two arms no longer overwrite each other. Four flaky tests are fixed at their causes and a fifth, a jest worker crash, gets a reproduction attempt; the diary transcript parse reads at most its last 8 MiB (#172); and the CLI guide names the commands that have no human format and print the same JSON with or without `--json`. No new flag or command, and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`, so it ships as a patch without a live eval session (D-065). | [eval](specs/eval.md) · [hooks](specs/hooks.md) · [cli](specs/cli.md) |
 | 6.6.0 | `v6.6.0` | second staged skill directory · #184 handoff scenario · #185 layout V2 · #256 block model · one measurement round | **shipped** | An A/B's treatment can be given a second skill's directory beside the one it is injected with, through `--also-stage` — staged the way the first is, and named in one line the way the host lists a skill that is available, its body never injected (D-067). The `maintaining-obsidian` lint helpers' block model (#256) rides along on contract tests: it sits under `skills/`, so only a version with a measurement round can carry it. A minor because it adds an `arcforge eval` flag; the round, capped at about 45 trial sessions and run one live eval at a time at `61b19e46`, spent 7, each measurement behind an offline design gate, and read two ceilings and no A/B: the `executing` to `dispatching` handoff (#184), on `eval-executing-dispatch-acceptance`, whose two arms are injected with the same `executing` text and differ only in a staged `dispatching`, read baseline 3/3 in preflight, every baseline carrying the acceptance criteria into the subagent's brief byte for byte; and the `diagramming-obsidian` layout reference (#185), on `eval-diagramming-obsidian-layout-grid` Version 2 — its second and last design, six equal services in one row with no width named — read baseline 3/3, every baseline choosing the Primary width and widening the old grid's pitch on its own. Both close as findings — at k=3 on one fixture and one model, for injected skill text — so the `--also-stage` A/B has not run live and the flag's evidence is its contract tests; the round's two infrastructure reruns went to the fixture's commit signing and to an operator write during a trial, and the `diagramming-obsidian` verify-exit sentence stayed out of it, deferred (D-066, D-068, D-069). | [eval](specs/eval.md) · [obsidian](specs/obsidian.md) · [skill-system](specs/skill-system.md) |
 | 6.6.1 | — | the CLI on Codex's PATH | **next ← we are here** | The eight CLI-backed skills stop reporting `command not found` on Codex: its install path gains `npm install -g github:GregoryHo/arcforge#v<version>`, which puts the same tagged CLI on the `PATH` Codex shells inherit, so skills keep calling the bare `arcforge` and D1/D9 are untouched. A patch: no new command or flag and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`; the README's two copies of the tag become a `check:versions` location (D-070). | [codex-harness](specs/codex-harness.md) |
-| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other hook stays Claude Code only (D-073). Every skill body is back under the 150-line soft cap, with no behavioural instruction cut: `learning`, `speccing` and `code-review`, each read not regressed on Codex and `code-review` on Claude Code as well (D-074), and `diagramming-obsidian`, `evaluating` and `dispatching`, each read not regressed on Claude Code with its skill files staged (D-075). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
+| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard and a speccing pointer on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other Claude Code hook stays there (D-073). A second, Codex-only hook, `speccing-pointer`, points the agent at the `speccing` skill at session start in a repo with `product/specs`, under the same trust, because Codex does not show its model skill descriptions (D-077). Every skill body is back under the 150-line soft cap, with no behavioural instruction cut: `learning`, `speccing` and `code-review`, each read not regressed on Codex and `code-review` on Claude Code as well (D-074), and `diagramming-obsidian`, `evaluating` and `dispatching`, each read not regressed on Claude Code with its skill files staged (D-075). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
 
 > Un-scheduled ideas live in the [Backlog](BACKLOG.md); a wish graduates into a
 > version (row + spec + Decision Log entry) when picked.
@@ -3406,7 +3406,7 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Date: 2026-12-23
 - Version: 6.7.0
 - Supersedes: D-044
-- Status: Accepted
+- Status: Accepted · partially superseded by D-077
 - Decision: On Claude Code, and only there, the README and the skills-reference
   guide describe `speccing` as a skill that fires on its own in a repo that
   keeps product state, with `/arcforge:speccing` as the way to ask for it by
@@ -3440,3 +3440,51 @@ reverse one, append a superseding entry (see AGENTS.md).
   route on Codex that does not need the description is the
   **codex-skill-routing-without-descriptions** wish.
 - Cost accepted: 10 Claude Code sessions, about $2.57, and 4 Codex sessions.
+
+### D-077 — On Codex, a SessionStart hook the user trusts points at `speccing`
+- Date: 2026-12-24
+- Version: 6.7.0
+- Supersedes: D-076 (clause 2)
+- Extends: D-073
+- Status: Accepted
+- Decision: `hooks/codex.json` gains a second command, on SessionStart:
+  `hooks/speccing-pointer/codex.js` prints one `additionalContext` line, which
+  names the `speccing` skill and not its path, when the session's directory has a
+  `product/specs` folder, and nothing otherwise. It is Codex-only.
+  `check:hooks` allowlists the two commands, each on its own event. The README and
+  guides say the hook does nothing until the user trusts it, and that `speccing` is
+  invoked from the `$` picker until then. D-073 stands and is widened: its registry
+  no longer holds one command, and `secrets-guard` is still the only Claude Code
+  hook that crosses. No skill, name or description changes.
+- Why: Codex keeps skill descriptions from its model, so `speccing` never fired
+  there (D-076). Two routes were tried on 2026-12-24. A second skill with a
+  descriptive name, `read-product-specs-before-changing-code`, was read in 1 of 4
+  runs; a prototype of the hook led to the skill being read in 4 of 4. The
+  maintainer chose the hook that day. It also adds nothing to the skill list, and it
+  is silent in a repo without product specs. The prototype's line ended with the
+  absolute path of the skill's `SKILL.md`; the shipped one does not, because D8
+  forbids a hook to name a skill's directory and its allowlist is closed.
+- Verification: Pre-registered: at least 3 of 4 neutral runs read
+  `skills/core/speccing/SKILL.md` before the first edit, and neither negative run
+  opens it. 14 `codex exec` runs on codex-cli 0.180.0, `gpt-6.3-astra` at medium,
+  `--ignore-user-config`, prompts and fixtures of `speccing-trigger-neutral` and
+  `speccing-trigger-negative`: control 0/2 neutral; descriptive name 1/4 neutral,
+  0/2 negative; hook 4/4 neutral, 0/2 negative. Unit:
+  `hooks/__tests__/speccing-pointer-codex.test.js` pins the line, that the skill it
+  names ships, and the silence; `hooks/__tests__/hooks-schema.test.js` pins the
+  allowlist. This hook as committed, with no model call, in an isolated
+  `CODEX_HOME` against a local stand-in for the model API: untrusted, the line is
+  not in the request; trusted, it is, as a developer message; after a change to an
+  installed file it is not, until trusted again; with no `product/specs`, it is not.
+- Residual: Small samples, one fixture, one model: direction only. The 4/4 is
+  the prototype's, with the path in its line and `--dangerously-bypass-hook-trust`:
+  no model has run with the shipped line, or with the hook trusted the normal way,
+  so how much the path contributed is unknown, and the TUI review prompt was not opened
+  with two hooks. In 3 of the 4 descriptive-name runs the agent noticed an arcforge
+  skill and declined it because the prompt says to work only inside the project
+  directory, so 1/4 may understate that route; no prompt without that sentence was
+  run. Raw logs were deleted after scoring, at the maintainer's instruction.
+  Only the session's own directory is checked, a resumed session gets the line
+  twice, and any repo with a `product/specs` folder gets it.
+- Cost accepted: 14 Codex sessions, one more hook for a Codex user to trust, and a
+  trust prompt that lists two hooks.

@@ -112,9 +112,10 @@ fails if a file reappears there.
 - Handler types: `command` (shell), `prompt` (LLM evaluation), `agent` (multi-turn subagent)
 
 `hooks/codex.json` is the Codex registry, named only by
-`.codex-plugin/plugin.json`. It carries one command, `secrets-guard`'s Codex
+`.codex-plugin/plugin.json`. It carries two commands: `secrets-guard`'s Codex
 entry (`hooks/secrets-guard/codex.js`, which maps Codex's payload and calls the
-same `evaluate`), and `check:hooks` allowlists exactly that. A Claude Code hook
+same `evaluate`) and the Codex-only `hooks/speccing-pointer/codex.js` (D-077).
+`check:hooks` allowlists exactly those, each on its own event. A Claude Code hook
 does not go there by adding a line: running another hook on Codex is a decision
 (D-073), and the allowlist edit is how it is recorded. Its commands use
 `${PLUGIN_ROOT}`, Codex's placeholder.

@@ -265,7 +265,7 @@ function SessionLearning({theme:t}) {
 function Platforms({theme:t}) {
   const plats = [
     {name:'Claude Code',tag:'IN FULL',cmd:'/plugin install arcforge@arcforge-dev',note:'Skills, hooks, and the CLI engine all load natively from the plugin marketplace.',primary:true},
-    {name:'Codex CLI',tag:'SKILLS + ONE HOOK',cmd:['codex plugin marketplace add GregoryHo/arcforge','codex plugin add arcforge@arcforge-dev'],note:'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. One hook runs there once you trust it: secrets-guard, the credential warning. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'},
+    {name:'Codex CLI',tag:'SKILLS + TWO HOOKS',cmd:['codex plugin marketplace add GregoryHo/arcforge','codex plugin add arcforge@arcforge-dev'],note:'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. Two hooks run there once you trust them: secrets-guard, the credential warning, and speccing-pointer, which makes speccing fire in a repo with product/specs. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'},
     {name:'Node.js',tag:'THAT IS ALL',cmd:'dependencies: {}',note:'The engine is standard library only. Nothing to audit, nothing to update, nothing to break.'},
   ];
   return (
@@ -402,7 +402,7 @@ function Hooks({theme:t}) {
         n="10"
         kicker="IMPLEMENTATION DETAIL · HOOKS"
         title={<>Six components, <em style={{color:t.brass,fontStyle:'italic'}}>working quietly.</em></>}
-        sub="Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them — session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work. On Codex CLI only the credential guard runs, once you trust it."
+        sub="Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them — session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work. On Codex CLI only the credential guard runs, plus a Codex-only pointer to the speccing skill, once you trust them."
         theme={t}
       />
       <div data-af-reveal style={{background:t.card,border:`1px solid ${t.line}`,padding:'0 0'}}>
@@ -448,14 +448,14 @@ function Install({theme:t}) {
           </div>
         </div>
         <div style={{background:t.card,border:`1px solid ${t.line}`,padding:'36px 36px'}}>
-          <div style={{fontSize:10,letterSpacing:3,color:t.brass,fontFamily:'"JetBrains Mono",monospace',marginBottom:10,fontWeight:700}}>CODEX CLI · SKILLS + ONE HOOK</div>
+          <div style={{fontSize:10,letterSpacing:3,color:t.brass,fontFamily:'"JetBrains Mono",monospace',marginBottom:10,fontWeight:700}}>CODEX CLI · SKILLS + TWO HOOKS</div>
           <h3 style={{fontFamily:'"Fraunces",serif',fontSize:26,color:t.ink,margin:'0 0 18px 0',fontStyle:'italic',fontWeight:400}}>Same repo, second manifest</h3>
           <div style={{fontFamily:'"JetBrains Mono",monospace',fontSize:13,color:t.ink,lineHeight:2,background:t.bg,padding:'16px 20px',border:`1px dashed ${t.line}`}}>
             <div><span style={{color:t.dim}}>$ </span>codex plugin marketplace add GregoryHo/arcforge</div>
             <div><span style={{color:t.dim}}>$ </span>codex plugin add arcforge@arcforge-dev</div>
           </div>
           <div style={{color:t.mute,fontSize:13,lineHeight:1.7,marginTop:18}}>
-            All 16 skills load, listed as <span style={{color:t.brass,fontFamily:'monospace'}}>arcforge:&lt;name&gt;</span>. Codex has no slash commands for skills: pick one from the composer{'\u2019'}s <span style={{color:t.brass,fontFamily:'monospace'}}>$</span> mention picker. The 8 skills that call the <span style={{color:t.brass,fontFamily:'monospace'}}>arcforge</span> CLI need it installed with npm first (the README has the line). The credential-warning hook runs once you trust it; the other hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code.
+            All 16 skills load, listed as <span style={{color:t.brass,fontFamily:'monospace'}}>arcforge:&lt;name&gt;</span>. Codex has no slash commands for skills: pick one from the composer{'\u2019'}s <span style={{color:t.brass,fontFamily:'monospace'}}>$</span> mention picker. The 8 skills that call the <span style={{color:t.brass,fontFamily:'monospace'}}>arcforge</span> CLI need it installed with npm first (the README has the line). The credential-warning hook and the speccing pointer run once you trust them; the other hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code.
           </div>
         </div>
       </div>

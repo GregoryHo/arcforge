@@ -30,9 +30,9 @@
  *     `hooks` path, and that declaration is the ONLY thing loading arcforge's
  *     hooks — the registry deliberately does not sit at the conventional name.
  *   - `.codex-plugin/plugin.json` must declare exactly
- *     `"hooks": "./hooks/codex.json"` (D-073). Codex runs one arcforge hook,
- *     secrets-guard through its Codex entry, and that file is the only registry
- *     Codex may be pointed at; `hooks/claude-code.json` speaks Claude Code's
+ *     `"hooks": "./hooks/codex.json"` (D-073). Codex runs two arcforge hooks,
+ *     secrets-guard and speccing-pointer, each through a Codex entry, and that
+ *     file is the only registry Codex may be pointed at; `hooks/claude-code.json` speaks Claude Code's
  *     protocol and must stay out of Codex's reach.
  *   - Nothing may sit at `hooks.json` or `hooks/hooks.json`. Those are the paths
  *     Codex auto-discovers plugin hooks at whether or not a manifest names them:
@@ -42,8 +42,8 @@
  *     either file is a finding even if nothing references it.
  *
  * And validates hooks/codex.json, the Codex registry, as an allowlist:
- *   - its only event is PreToolUse and its only commands are CODEX_HOOK_COMMANDS,
- *     so porting another hook to Codex is an edit here, not a line in JSON;
+ *   - its only events and commands are the pairs in CODEX_HOOK_COMMANDS, so
+ *     running another hook on Codex is an edit here, not a line in JSON;
  *   - matcher-groups carry only `matcher` and `hooks`, and each hook only `type`
  *     and `command`. Codex's source parses a plugin hook file strictly and drops
  *     the whole file over an unknown key; which other keys it accepts (`async`,
@@ -66,11 +66,15 @@ const MANIFESTS = [
   { file: '.codex-plugin/plugin.json', expectedHooks: './hooks/codex.json' },
 ];
 
-// The whole of what Codex may run (D-073). Codex substitutes `${PLUGIN_ROOT}`
-// with the installed plugin's directory, as Claude Code does `${CLAUDE_PLUGIN_ROOT}`.
-const CODEX_HOOK_EVENTS = new Set(['PreToolUse']);
-// biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder Codex substitutes
-const CODEX_HOOK_COMMANDS = new Set(['node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"']);
+// The whole of what Codex may run, one command per event (D-073, D-077). Codex
+// substitutes `${PLUGIN_ROOT}` with the installed plugin's directory, as Claude
+// Code does `${CLAUDE_PLUGIN_ROOT}`.
+const CODEX_HOOK_COMMANDS = new Map([
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder Codex substitutes
+  ['PreToolUse', 'node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"'],
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder Codex substitutes
+  ['SessionStart', 'node "${PLUGIN_ROOT}/hooks/speccing-pointer/codex.js"'],
+]);
 const CODEX_HOOK_KEYS = new Set(['type', 'command']);
 
 // The paths Codex auto-discovers plugin hooks at. Both must stay empty; see the
@@ -200,8 +204,8 @@ function validateCodexHooksJson(config) {
   const errors = [];
   const seen = new Set();
   for (const [event, groups] of Object.entries(config.hooks)) {
-    if (!CODEX_HOOK_EVENTS.has(event)) {
-      errors.push(`hooks/codex.json: event "${event}" is not one Codex may run (D-073)`);
+    if (!CODEX_HOOK_COMMANDS.has(event)) {
+      errors.push(`hooks/codex.json: event "${event}" is not one Codex may run (D-073, D-077)`);
     }
     for (const [i, group] of (Array.isArray(groups) ? groups : []).entries()) {
       const where = `hooks/codex.json ${event}[${i}]`;
@@ -214,9 +218,9 @@ function validateCodexHooksJson(config) {
             `${where}.hooks[${j}]: keys ${extraKeys.join(', ')} — only type and command are allowed (Codex drops a hook file over a key it does not know)`,
           );
         }
-        if (hook?.type !== 'command' || !CODEX_HOOK_COMMANDS.has(hook?.command)) {
+        if (hook?.type !== 'command' || hook.command !== CODEX_HOOK_COMMANDS.get(event)) {
           errors.push(
-            `${where}.hooks[${j}]: ${JSON.stringify(hook?.command)} is not a command Codex may run (D-073)`,
+            `${where}.hooks[${j}]: ${JSON.stringify(hook?.command)} is not the command Codex may run on ${event} (D-073, D-077)`,
           );
         } else {
           seen.add(hook.command);
@@ -224,7 +228,7 @@ function validateCodexHooksJson(config) {
       }
     }
   }
-  for (const command of CODEX_HOOK_COMMANDS) {
+  for (const command of CODEX_HOOK_COMMANDS.values()) {
     if (!seen.has(command)) errors.push(`hooks/codex.json: missing ${JSON.stringify(command)}`);
   }
   return errors;

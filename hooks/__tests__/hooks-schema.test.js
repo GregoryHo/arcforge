@@ -10,8 +10,8 @@
  * Also proves the registration-path half, which is the leak guard: the Claude
  * Code manifest declares exactly `./hooks/claude-code.json` (the only thing that
  * loads the registry now that it is off the conventional name), the Codex
- * manifest declares exactly `./hooks/codex.json`, that file holds only the
- * allowlisted secrets-guard command (D-073), and neither `hooks.json` nor
+ * manifest declares exactly `./hooks/codex.json`, that file holds only the two
+ * allowlisted commands (D-073, D-077), and neither `hooks.json` nor
  * `hooks/hooks.json` exists for Codex to auto-discover.
  */
 
@@ -210,9 +210,11 @@ describe('check-hooks-schema — the registration path', () => {
   });
 });
 
-describe('check-hooks-schema — the Codex registry (D-073)', () => {
+describe('check-hooks-schema — the Codex registry (D-073, D-077)', () => {
   // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder
   const GUARD = 'node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"';
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder
+  const POINTER = 'node "${PLUGIN_ROOT}/hooks/speccing-pointer/codex.js"';
   // biome-ignore lint/suspicious/noTemplateCurlyInString: the literal ${PLUGIN_ROOT} placeholder
   const OBSERVE = 'node "${PLUGIN_ROOT}/hooks/observe/main.js" post';
   const codex = (hooks) => ({ hooks });
@@ -220,20 +222,28 @@ describe('check-hooks-schema — the Codex registry (D-073)', () => {
     matcher: '.*',
     hooks: [{ type: 'command', command: GUARD, ...extra }],
   });
+  const pointerGroup = () => ({ hooks: [{ type: 'command', command: POINTER }] });
 
   it('the shipped hooks/codex.json is valid', () => {
     const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'codex.json'), 'utf-8'));
     assert.deepStrictEqual(validateCodexHooksJson(config), []);
   });
 
-  it('allowlists secrets-guard and nothing else', () => {
-    assert.deepStrictEqual([...CODEX_HOOK_COMMANDS], [GUARD]);
+  it('allowlists secrets-guard and speccing-pointer, each on its own event', () => {
+    assert.deepStrictEqual(
+      [...CODEX_HOOK_COMMANDS],
+      [
+        ['PreToolUse', GUARD],
+        ['SessionStart', POINTER],
+      ],
+    );
   });
 
   it('rejects a Claude Code hook copied into the Codex registry', () => {
     const errors = validateCodexHooksJson(
       codex({
         PreToolUse: [guardGroup()],
+        SessionStart: [pointerGroup()],
         PostToolUse: [
           {
             matcher: '.*',
@@ -246,15 +256,32 @@ describe('check-hooks-schema — the Codex registry (D-073)', () => {
     assert.ok(errors.some((e) => e.includes('observe/main.js')));
   });
 
+  it('rejects an allowlisted command registered on the other event', () => {
+    const errors = validateCodexHooksJson(
+      codex({ PreToolUse: [guardGroup(), pointerGroup()], SessionStart: [pointerGroup()] }),
+    );
+    assert.strictEqual(errors.length, 1);
+    assert.ok(errors[0].includes('PreToolUse[1]'));
+  });
+
   it('rejects any hook key beyond type and command', () => {
-    const errors = validateCodexHooksJson(codex({ PreToolUse: [guardGroup({ async: true })] }));
+    const errors = validateCodexHooksJson(
+      codex({ PreToolUse: [guardGroup({ async: true })], SessionStart: [pointerGroup()] }),
+    );
     assert.strictEqual(errors.length, 1);
     assert.ok(errors[0].includes('async'));
   });
 
   it('rejects a registry that lost the secrets-guard command', () => {
-    const errors = validateCodexHooksJson(codex({ PreToolUse: [] }));
+    const errors = validateCodexHooksJson(
+      codex({ PreToolUse: [], SessionStart: [pointerGroup()] }),
+    );
     assert.deepStrictEqual(errors, [`hooks/codex.json: missing ${JSON.stringify(GUARD)}`]);
+  });
+
+  it('rejects a registry that lost the speccing-pointer command', () => {
+    const errors = validateCodexHooksJson(codex({ PreToolUse: [guardGroup()] }));
+    assert.deepStrictEqual(errors, [`hooks/codex.json: missing ${JSON.stringify(POINTER)}`]);
   });
 
   it('rejects a registry with no hooks object', () => {

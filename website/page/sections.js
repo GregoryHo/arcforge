@@ -732,9 +732,9 @@ function Platforms({
     primary: true
   }, {
     name: 'Codex CLI',
-    tag: 'SKILLS + ONE HOOK',
+    tag: 'SKILLS + TWO HOOKS',
     cmd: ['codex plugin marketplace add GregoryHo/arcforge', 'codex plugin add arcforge@arcforge-dev'],
-    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. One hook runs there once you trust it: secrets-guard, the credential warning. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
+    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. Two hooks run there once you trust them: secrets-guard, the credential warning, and speccing-pointer, which makes speccing fire in a repo with product/specs. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
   }, {
     name: 'Node.js',
     tag: 'THAT IS ALL',
@@ -997,7 +997,7 @@ function Hooks({
         fontStyle: 'italic'
       }
     }, "working quietly.")),
-    sub: "Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them \u2014 session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work. On Codex CLI only the credential guard runs, once you trust it.",
+    sub: "Claude Code fires hooks at lifecycle events. Arcforge registers six components across six of them \u2014 session continuity, observation, a credential guard, and compaction handling. A few hundred tokens per session, and never a block on your work. On Codex CLI only the credential guard runs, plus a Codex-only pointer to the speccing skill, once you trust them.",
     theme: t
   }), /*#__PURE__*/React.createElement("div", {
     "data-af-reveal": true,
@@ -1159,7 +1159,7 @@ function Install({
       marginBottom: 10,
       fontWeight: 700
     }
-  }, "CODEX CLI \xB7 SKILLS + ONE HOOK"), /*#__PURE__*/React.createElement("h3", {
+  }, "CODEX CLI \xB7 SKILLS + TWO HOOKS"), /*#__PURE__*/React.createElement("h3", {
     style: {
       fontFamily: '"Fraunces",serif',
       fontSize: 26,
@@ -1208,7 +1208,7 @@ function Install({
       color: t.brass,
       fontFamily: 'monospace'
     }
-  }, "arcforge"), " CLI need it installed with npm first (the README has the line). The credential-warning hook runs once you trust it; the other hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code."))));
+  }, "arcforge"), " CLI need it installed with npm first (the README has the line). The credential-warning hook and the speccing pointer run once you trust them; the other hooks, learning, the eval harness and the loop do not run. For the whole toolkit, use Claude Code."))));
 }
 
 // ─── Footer ───

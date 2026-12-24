@@ -1,18 +1,21 @@
 # Hooks
 
 Hooks for extending Claude Code behavior in arcforge. One of them, `secrets-guard`,
-also runs on Codex CLI once the user trusts it; see *On Codex* below.
+also runs on Codex CLI, and `speccing-pointer` runs only there, each once the user
+trusts it; see *On Codex* below.
 
 ## Structure
 
 ```
 hooks/
 ├── claude-code.json        # Hook registry (9 matcher-groups)
-├── codex.json              # Codex registry: secrets-guard only (D-073)
+├── codex.json              # Codex registry: two hooks (D-073, D-077)
 ├── README.md
 ├── secrets-guard/          # Warn-only scan for hardcoded credentials
 │   ├── main.js
 │   └── codex.js            # Codex entry: maps apply_patch, calls main.js
+├── speccing-pointer/       # Codex only: names the speccing skill at session start
+│   └── codex.js
 ├── compact-suggester/      # Suggests /compact at tool call thresholds
 │   ├── main.js
 │   └── README.md
@@ -84,13 +87,21 @@ its self-gated context.
 
 ### On Codex
 
-`codex.json` registers one PreToolUse command, `secrets-guard/codex.js`, and
-`.codex-plugin/plugin.json` names it; nothing in `claude-code.json` runs on
-Codex. The Codex entry turns an `apply_patch` call into the Write/Edit inputs
+`codex.json` registers two commands, `secrets-guard/codex.js` on PreToolUse and
+`speccing-pointer/codex.js` on SessionStart, and `.codex-plugin/plugin.json` names
+it; nothing in `claude-code.json` runs on Codex, and Codex runs neither hook until
+the user trusts it.
+
+The `secrets-guard` entry turns an `apply_patch` call into the Write/Edit inputs
 `main.js` scans, one per added or updated file, and passes `Bash` and every
 other payload through unchanged, so the warning and its allowlists are the
-same on both hosts. Codex runs it only after the user trusts it, and shows the
-warning in its TUI, not in `codex exec`.
+same on both hosts. Codex shows the warning in its TUI, not in `codex exec`.
+
+`speccing-pointer` prints one `additionalContext` line naming the `speccing` skill
+when the session's directory has a `product/specs` folder, and nothing otherwise.
+The line gives no path, because a hook never names a skill's directory (D8). Codex keeps skill descriptions out of its model's sight, so
+`speccing` has nothing else to fire from there; on Claude Code it fires from its
+description, and this hook is not registered (D-077).
 
 ### Registry schema check
 

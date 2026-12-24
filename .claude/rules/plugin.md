@@ -74,7 +74,7 @@ one from the other.
 | `.claude-plugin/plugin.json` | Claude Code | canonical `version`, `skills` array |
 | `.claude-plugin/marketplace.json` | Claude Code | `owner`, `plugins[0].version`, `source: "./"` |
 | `.codex-plugin/plugin.json` | Codex CLI | mirrored `version`, `skills` **string**, `hooks: "./hooks/codex.json"`, `interface` block |
-| `hooks/codex.json` | Codex CLI | the one hook Codex runs: `secrets-guard`'s Codex entry (D-073) |
+| `hooks/codex.json` | Codex CLI | the two hooks Codex runs: `secrets-guard`'s Codex entry (D-073) and `speccing-pointer` (D-077) |
 | `.agents/plugins/marketplace.json` | Codex CLI | `interface.displayName`, `plugins[0].source` object, `policy` |
 | `skills/core/<name>/agents/openai.yaml` | Codex CLI | `interface` (required when the file exists), `policy.allow_implicit_invocation` |
 
@@ -122,9 +122,10 @@ Differences that are deliberate, not oversights:
   Do not "simplify" this by moving the registry back to the conventional name:
   that re-opens the leak, and no hook-trust prompt stands in the way of a user
   who grants trust once for some other plugin.
-- **One hook runs on Codex, from `hooks/codex.json` (D-073).** It registers
-  `node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"` on PreToolUse and nothing
-  else; `check:hooks` allowlists exactly that command. Measured on codex-cli
+- **Two hooks run on Codex, from `hooks/codex.json` (D-073, D-077).** It registers
+  `node "${PLUGIN_ROOT}/hooks/secrets-guard/codex.js"` on PreToolUse and
+  `node "${PLUGIN_ROOT}/hooks/speccing-pointer/codex.js"` on SessionStart, and
+  nothing else; `check:hooks` allowlists exactly those pairs. Measured on codex-cli
   0.179.0 (#329): Codex substitutes `${PLUGIN_ROOT}` (it also exports
   `CLAUDE_PLUGIN_ROOT`), runs a plugin hook only after the user trusts it
   through the startup review or `/hooks`, and pins that trust to the plugin's
