@@ -3469,22 +3469,25 @@ reverse one, append a superseding entry (see AGENTS.md).
   opens it. 14 `codex exec` runs on codex-cli 0.180.0, `gpt-6.3-astra` at medium,
   `--ignore-user-config`, prompts and fixtures of `speccing-trigger-neutral` and
   `speccing-trigger-negative`: control 0/2 neutral; descriptive name 1/4 neutral,
-  0/2 negative; hook 4/4 neutral, 0/2 negative. Unit:
+  0/2 negative; hook prototype 4/4 neutral, 0/2 negative. The shipped line was then
+  rechecked under the same bar at commit `1868e8a`, 8 runs with the same setup, the
+  hook trusted through Codex's own trust values, set per run, with no bypass flag:
+  4/4 neutral, 2/2 on the neutral prompt without its "Work only inside this project
+  directory" line, 0/2 negative. Unit:
   `hooks/__tests__/speccing-pointer-codex.test.js` pins the line, that the skill it
   names ships, and the silence; `hooks/__tests__/hooks-schema.test.js` pins the
   allowlist. This hook as committed, with no model call, in an isolated
   `CODEX_HOME` against a local stand-in for the model API: untrusted, the line is
   not in the request; trusted, it is, as a developer message; after a change to an
   installed file it is not, until trusted again; with no `product/specs`, it is not.
-- Residual: Small samples, one fixture, one model: direction only. The 4/4 is
-  the prototype's, with the path in its line and `--dangerously-bypass-hook-trust`:
-  no model has run with the shipped line, or with the hook trusted the normal way,
-  so how much the path contributed is unknown, and the TUI review prompt was not opened
+- Residual: Small samples, one fixture, one model: direction only. The
+  prototype's four ran with `--dangerously-bypass-hook-trust`. In the recheck trust
+  was set by configuration, not through the TUI, whose review prompt was not opened
   with two hooks. In 3 of the 4 descriptive-name runs the agent noticed an arcforge
   skill and declined it because the prompt says to work only inside the project
-  directory, so 1/4 may understate that route; no prompt without that sentence was
-  run. Raw logs were deleted after scoring, at the maintainer's instruction.
+  directory, so 1/4 may understate that route, which was not run without that
+  sentence. Raw logs were deleted after scoring, at the maintainer's instruction.
   Only the session's own directory is checked, a resumed session gets the line
   twice, and any repo with a `product/specs` folder gets it.
-- Cost accepted: 14 Codex sessions, one more hook for a Codex user to trust, and a
+- Cost accepted: 22 Codex sessions, one more hook for a Codex user to trust, and a
   trust prompt that lists two hooks.

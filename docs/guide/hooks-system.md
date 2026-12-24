@@ -67,11 +67,9 @@ nothing.
 upgrade. Until then, invoke `speccing` from the `$` picker. It looks only at the
 directory the session starts in, so start Codex at the repo's root.
 
-In a small trial of a prototype (codex-cli 0.180.0, one fixture, hook trust
-bypassed for the test), 4 of 4 runs read the skill before their first edit,
-against 0 of 2 without the hook; in a repo with no `product/` folder, 0 of 2
-opened it. The prototype's line also gave the skill's file path, which the shipped
-line does not, and the shipped line has not been tried with a model.
+In a small trial (codex-cli 0.180.0, one fixture, the hook trusted), 6 of 6 runs
+read the skill before their first edit, against 0 of 2 without the hook; in a repo
+with no `product/` folder, 0 of 2 opened it.
 
 ### `compact-suggester` — a nudge when the session gets long
 

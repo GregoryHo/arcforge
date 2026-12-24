@@ -118,8 +118,10 @@ whole and fails halfway through a workflow.
   from the request; trusted, it arrives as a developer message; after a change to
   an installed file the hook reads `modified` and the line is absent again.
 
-  Residual: whether a model follows this line was read only on a prototype whose
-  line also gave the skill's path (D-077); only `cwd` itself is checked, so a session started in a subdirectory
+  With the hook trusted, 6 of 6 runs read the skill in full before their first
+  edit, and 0 of 2 opened it in a repo with no `product/` (D-077).
+
+  Residual: that reading is one fixture and one model; only `cwd` itself is checked, so a session started in a subdirectory
   gets no line; a resumed session gets the line a second time; any repo with a
   `product/specs` directory gets it, whoever wrote those specs.
 - **B-2a The explicit-intent gate is re-declared in Codex's own vocabulary.**

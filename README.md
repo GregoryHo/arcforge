@@ -90,7 +90,7 @@ If you want the whole toolkit, use Claude Code.
 
 Those are the Claude Code spellings. On Codex CLI the same skills are listed as `arcforge:using`, `arcforge:tdd`, and so on, and you invoke one from the composer's `$` mention picker rather than by typing a slash command.
 
-Most skills also fire on their own when their trigger condition shows up. The three marked _user-invoked_ below never do, on either host. `speccing` depends on the host. On Claude Code it fires on its own in a repo that keeps its specs and decisions under `product/` (8 of 8 isolated runs; 0 of 2 in a repo without that folder), and `/arcforge:speccing` asks for it by name. On Codex it needs the `speccing-pointer` hook, which runs only once you trust it (see *Codex CLI* above): in a small trial of a prototype, 4 of 4 runs read the skill before changing code; without it, 0 of 6 did. If you have not trusted the hook, invoke `speccing` from the `$` picker.
+Most skills also fire on their own when their trigger condition shows up. The three marked _user-invoked_ below never do, on either host. `speccing` depends on the host. On Claude Code it fires on its own in a repo that keeps its specs and decisions under `product/` (8 of 8 isolated runs; 0 of 2 in a repo without that folder), and `/arcforge:speccing` asks for it by name. On Codex it needs the `speccing-pointer` hook, which runs only once you trust it (see *Codex CLI* above): in a small trial, 6 of 6 runs read the skill before changing code; without it, 0 of 6 did. If you have not trusted the hook, invoke `speccing` from the `$` picker.
 
 ## The 16 skills
 

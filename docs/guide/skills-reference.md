@@ -17,8 +17,8 @@ runs, and 0 of 2 in a repo without it); `/arcforge:speccing` asks for it by
 name. On Codex CLI the model sees a skill's name but not its description, so
 `speccing` fires there only through the `speccing-pointer` hook, which runs
 **once you trust it**: at Codex's *Hooks need review* prompt, or later with
-`/hooks`. In a small trial of a prototype, 4 of 4 runs read the skill before
-changing code; without it, 0 of 6 did. If you have not trusted the hook, invoke `speccing` from the `$`
+`/hooks`. In a small trial, 6 of 6 runs read the skill before changing code;
+without it, 0 of 6 did. If you have not trusted the hook, invoke `speccing` from the `$`
 picker. See the [hooks guide](hooks-system.md).
 
 Three are **user-invoked** — they load only when you ask for them by name,
