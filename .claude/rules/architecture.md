@@ -126,10 +126,13 @@ that emits one target from the other.
 
 What each target gets is not symmetric, and that asymmetry is the contract:
 
-- **Skills port, and one hook.** Every skill under `skills/core/` loads on
+- **Skills port, and one hook; a second hook is Codex's own.** Every skill under `skills/core/` loads on
   both hosts. `secrets-guard` runs on Codex too, warn-only, from
   `hooks/codex.json` through its own Codex entry, once the user trusts it
-  (D-073). The other hooks, learning, eval, and loop are Claude Code only — they depend
+  (D-073). `speccing-pointer` runs only on Codex, from the same registry and
+  under the same trust: it names the `speccing` skill at session start, because
+  Codex does not show its model a skill's description (D-077). The other hooks,
+  learning, eval, and loop are Claude Code only — they depend
   on Claude Code's hook protocol and on `claude` being spawnable, neither of
   which Codex offers. Eval crosses in the other direction: run
   from the operator's machine, can spawn its trial sessions on Codex through
@@ -138,7 +141,7 @@ What each target gets is not symmetric, and that asymmetry is the contract:
   hooks go further than "do not run": their registry is named
   `hooks/claude-code.json` precisely so Codex's hook auto-discovery cannot see
   it, and `check:hooks` keeps it that way and holds `hooks/codex.json` to its
-  one allowlisted command.
+  two allowlisted commands.
 - **The D9 bare-`arcforge` boundary holds on both hosts; only the install
   differs.** Codex does not put a plugin's `bin/` on PATH (spike-verified), so
   the Codex install adds a global `npm install -g` of the same tagged release,

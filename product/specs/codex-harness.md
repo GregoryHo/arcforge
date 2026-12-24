@@ -5,7 +5,7 @@
 > change in the ROADMAP Decision Log.
 > Tracks: `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`,
 > `.claude-plugin/plugin.json`, `hooks/claude-code.json`, `hooks/codex.json`,
-> `hooks/secrets-guard/codex.js`,
+> `hooks/secrets-guard/codex.js`, `hooks/speccing-pointer/codex.js`,
 > `skills/core/*/agents/openai.yaml`, `package.json` (`bin`),
 > `scripts/check-version-sync.js`, `scripts/check-hooks-schema.js`
 
@@ -25,8 +25,8 @@ whole and fails halfway through a workflow.
   not; how arcforge's Claude Code hooks are kept out of Codex; the version-parity
   gate across the two manifests; the two install paths; the boundary as
   documented to users.
-- **Out of scope:** porting any hook beyond `secrets-guard` (B-2b), learning, or
-  the loop to Codex (`runner-seam-learning-loop` is a Backlog wish);
+- **Out of scope:** porting any Claude Code hook beyond `secrets-guard` (B-2b),
+  learning, or the loop to Codex (`runner-seam-learning-loop` is a Backlog wish);
   how eval trials run on Codex, which is [eval](eval.md) B-23;
   publishing the CLI to the npm registry, which B-3a does not need; narrowing
   what the Codex install copies — a local marketplace install copies the whole
@@ -49,8 +49,9 @@ whole and fails halfway through a workflow.
   skills load on Codex from a single `"skills": "./skills/core/"` entry and
   appear namespaced `arcforge:<name>`. Hooks, the learning subsystem, the eval
   harness and the unattended loop do not run there: they are built on Claude
-  Code's hook protocol and on spawning `claude`. The one exception is B-2b's
-  `secrets-guard`, through a registry of its own. Re-verified 2026-10-01 on
+  Code's hook protocol and on spawning `claude`. The exceptions are B-2b's
+  `secrets-guard` and B-2c's Codex-only `speccing-pointer`, through a registry
+  of their own. Re-verified 2026-10-01 on
   codex-cli 0.156.1 against a local-directory install of 6.1.1: all sixteen
   skill directories were installed, `codex debug prompt-input` listed thirteen
   `arcforge:<name>` entries with the three user-invoked ones absent (B-2a), and
@@ -76,7 +77,7 @@ whole and fails halfway through a workflow.
   for a grant, but for a hook written for Codex, not as the guard keeping
   Claude Code's out.
 - **B-2b One hook crosses: `secrets-guard`, warn-only (D-073).** The Codex
-  manifest declares `"hooks": "./hooks/codex.json"`, whose one PreToolUse
+  manifest declares `"hooks": "./hooks/codex.json"`, whose PreToolUse
   command runs `hooks/secrets-guard/codex.js`. That entry translates and
   decides nothing: Codex sends a file change as one `apply_patch` call with the
   patch text in `tool_input.command`, so each added file becomes a Write of its
@@ -86,18 +87,43 @@ whole and fails halfway through a workflow.
   warning, never a deny ([hooks](hooks.md) B-3, B-4).
 
   Codex runs a plugin hook only once the user trusts it: at startup it shows
-  *Hooks need review* with this one hook listed, and `/hooks` trusts it.
+  *Hooks need review* with this hook and B-2c's listed, and `/hooks` trusts them.
   Untrusted, it does not run and Codex says nothing more. The trust is pinned
   to the plugin's content hash, so each upgrade asks again. The warning renders
   in the TUI under the hook's line; `codex exec` reports only that the hook
   completed. Measured on codex-cli 0.179.0 (#329, D-073).
 
-  `check:hooks` holds the registry to an allowlist: PreToolUse only, that one
-  command only, and no key beyond `type` and `command`. Codex's own source
+  `check:hooks` holds the registry to an allowlist: this command on PreToolUse,
+  B-2c's on SessionStart, and no key beyond `type` and `command`. Codex's own source
   parses a plugin hook file strictly and drops the whole file over an unknown
   key; which keys it accepts beyond those two was not measured, so the
   registry uses none. Porting another hook is a decision and an edit to that allowlist,
   not a line of JSON.
+- **B-2c One hook is Codex's own: `speccing-pointer` (D-077).** Codex's
+  `omit_skill_descriptions` feature, on by default in codex-cli 0.179.0 and
+  0.180.0, leaves its model a skill's name and path and no description, so
+  `speccing` has nothing to fire from. The registry's SessionStart command,
+  `hooks/speccing-pointer/codex.js`, prints one `additionalContext` line when the
+  session's `cwd` has a `product/specs` directory: read `arcforge:speccing` in full
+  before changing code. The line gives no path, because a hook never names a
+  skill's directory (D8 in `.claude/rules/architecture.md`); the model has it from
+  Codex's own skill list. With no such directory, or on any error, it prints
+  nothing. It reads no spec, runs no
+  skill and blocks nothing. It is not registered on Claude Code, where the skill
+  fires from its description (D-076).
+
+  It runs under B-2b's trust rule: **until the user trusts it, it does nothing**,
+  and `speccing` is reached by name. Measured on codex-cli 0.180.0 with no model
+  call, against a local stand-in for the model API: untrusted, the line is absent
+  from the request; trusted, it arrives as a developer message; after a change to
+  an installed file the hook reads `modified` and the line is absent again.
+
+  With the hook trusted, 6 of 6 runs read the skill in full before their first
+  edit, and 0 of 2 opened it in a repo with no `product/` (D-077).
+
+  Residual: that reading is one fixture and one model; only `cwd` itself is checked, so a session started in a subdirectory
+  gets no line; a resumed session gets the line a second time; any repo with a
+  `product/specs` directory gets it, whoever wrote those specs.
 - **B-2a The explicit-intent gate is re-declared in Codex's own vocabulary.**
   `disable-model-invocation: true` is Claude Code's mechanism and buys nothing on
   Codex — verified against codex-cli 0.152.1, when the shipped set was fifteen
@@ -184,9 +210,10 @@ whole and fails halfway through a workflow.
   rows are written in the Claude Code spelling; without it the index reads as a
   list of commands a Codex user cannot run. A Codex user
   should be able to decide whether to install without running anything, and
-  that includes the one trust question the install asks: the README names the
-  `secrets-guard` hook, says it only warns, that it shows in the TUI and not in
-  `codex exec`, and that declining it leaves every skill working (B-2b).
+  that includes the trust question the install asks: the README names both hooks,
+  says that neither runs until trusted, what each does, that `secrets-guard`
+  only warns and shows in the TUI and not in `codex exec`, and that declining
+  leaves every skill working when invoked (B-2b, B-2c).
 
   The note is scoped to the whole toolkit, not to the table under it: **wherever
   a skill says `/<name>` — including the handoffs skills write to each other
@@ -298,5 +325,7 @@ unless a bullet names a later version:
 - **D-073** — 6.7.0 runs `secrets-guard` on Codex through a Codex-only
   registry the user trusts; the other hooks stay Claude Code only (B-1, B-2,
   B-2b, B-6, B-8).
+- **D-077** — 6.7.0 adds a Codex-only SessionStart hook that points at `speccing`
+  in a repo with `product/specs`, once the user trusts it (B-2, B-2b, B-2c, B-6).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).

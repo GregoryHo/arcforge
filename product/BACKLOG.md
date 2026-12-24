@@ -34,13 +34,8 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
   Codex — D-072 measured `executing` → `/finishing` and found it followed on
   both hosts (3/3 each, isolated trial, plugin not loaded).
 
-- **codex-skill-routing-without-descriptions** — codex-cli 0.179.0 enables
-  `omit_skill_descriptions` by default, so its model sees a skill's name and path
-  but never its description, and editing a description cannot make a skill fire
-  there. Neutral-prompt baseline for `speccing`: 0 of 4 runs, and no arcforge
-  skill was opened in any of them. Find a route on Codex that does not depend on
-  the description, and recheck the default first (`codex features list`), since a
-  later release may change it · needs: D-076.
+- ~~**codex-skill-routing-without-descriptions**~~ — `speccing` graduated into
+  6.7.0 (D-077).
 
 ## Learning
 

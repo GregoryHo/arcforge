@@ -16,8 +16,9 @@ choice survives the reversal of that choice.
 
 The user-visible outcome: an agent that keeps a project's product ledger honest,
 and that never invents one for a project that does not want it. On Claude Code
-the skill fires on its own in a repo that keeps product state; on Codex CLI the
-user invokes it by name (D-076).
+the skill fires on its own in a repo that keeps product state (D-076); on Codex
+CLI it does so in a repo with `product/specs` once the user trusts the
+`speccing-pointer` hook, and is invoked by name otherwise (D-077).
 
 ## Scope
 
@@ -113,8 +114,10 @@ roadmap row carries the marker.
 - **D-024** — `speccing` is re-measured under plugin routing before its
   description or its documented invocation changes; a reversal of D-015 would
   be its own entry (B-6).
-- **D-076** — `speccing` is documented as firing on its own on Claude Code, and
-  as invoked by name on Codex CLI; its description is unchanged (Purpose).
+- **D-076** — `speccing` is documented as firing on its own on Claude Code; its
+  description is unchanged. Its Codex clause was superseded by D-077 (Purpose).
+- **D-077** — on Codex CLI a SessionStart hook the user trusts points at
+  `speccing` in a repo with `product/specs` (Purpose; codex-harness B-2c).
 - **D-020** — 6.2.0's measurement round adds a scenario for B-6, D-015's
   surviving clause: a fixture with no `product/` state and no request for any,
   where the skill must not create the four files. Both existing `speccing`

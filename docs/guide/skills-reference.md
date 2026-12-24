@@ -14,9 +14,12 @@ to be fixed and `debugging` applies itself; say a branch is finished and
 For one of the thirteen, `speccing`, the host matters. On Claude Code it fires on
 its own in a repo that keeps product state under `product/` (8 of 8 isolated
 runs, and 0 of 2 in a repo without it); `/arcforge:speccing` asks for it by
-name. On Codex CLI it did not fire on its own (0 of 4 runs): by default, Codex
-0.179 shows the model a skill's name but not its description. Invoke it there
-from the `$` picker.
+name. On Codex CLI the model sees a skill's name but not its description, so
+`speccing` fires there only through the `speccing-pointer` hook, which runs
+**once you trust it**: at Codex's *Hooks need review* prompt, or later with
+`/hooks`. In a small trial, 6 of 6 runs read the skill before changing code;
+without it, 0 of 6 did. If you have not trusted the hook, invoke `speccing` from the `$`
+picker. See the [hooks guide](hooks-system.md).
 
 Three are **user-invoked** — they load only when you ask for them by name,
 because starting them is a deliberate act rather than something to infer:

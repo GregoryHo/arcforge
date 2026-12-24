@@ -2,8 +2,9 @@
 
 arcforge ships six hooks and wires them into Claude Code across six session
 events. They load automatically when the plugin is installed — there is nothing
-to configure, and nothing to add to your `settings.json`. On Codex CLI only
-`secrets-guard` runs, after you trust it; its section below says how.
+to configure, and nothing to add to your `settings.json`. On Codex CLI two hooks
+run, and only after you trust them: `secrets-guard`, and `speccing-pointer`, which
+runs nowhere else. Their sections below say how.
 
 Hooks run around the events of a session: it starts, you send a message, a tool
 is about to run, a tool just ran, the context is about to be compacted, the
@@ -45,13 +46,30 @@ denies the tool call — you stay in control of what happens next.
 Lines and paths that look like tests, examples, or fixtures are exempt, so the
 usual false positives stay quiet.
 
-This is also the one arcforge hook that runs on Codex CLI. There a file change
+This is also the one of the six that runs on Codex CLI. There a file change
 is a single `apply_patch` call, and the hook scans the lines each added or
 updated file gains, with the same patterns and exemptions. Codex runs it only
 after you trust it — at the *Hooks need review* prompt the first time you start
 Codex after installing or upgrading arcforge, or later with `/hooks` — and
 shows the warning in the interactive TUI; `codex exec` reports only that the
 hook ran.
+
+### `speccing-pointer` — Codex CLI only
+
+Codex shows its model a skill's name but not its description, so `speccing` does
+not fire there on its own. When you start Codex in a directory with a
+`product/specs` folder, this hook adds one line to the session's context: read the
+`speccing` skill in full before changing code. In any other directory it adds
+nothing.
+
+**It does nothing until you trust it**, the same way as `secrets-guard`: at the
+*Hooks need review* prompt, or later with `/hooks`, and again after each arcforge
+upgrade. Until then, invoke `speccing` from the `$` picker. It looks only at the
+directory the session starts in, so start Codex at the repo's root.
+
+In a small trial (codex-cli 0.180.0, one fixture, the hook trusted), 6 of 6 runs
+read the skill before their first edit, against 0 of 2 without the hook; in a repo
+with no `product/` folder, 0 of 2 opened it.
 
 ### `compact-suggester` — a nudge when the session gets long
 

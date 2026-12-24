@@ -40,8 +40,9 @@ down, never block the user, and never observe them uninvited.
   the declaration and the emptiness.
 - **B-1b `secrets-guard` also runs on Codex, from a registry of its own
   (6.7.0).** `hooks/codex.json`, named only by `.codex-plugin/plugin.json`,
-  registers `secrets-guard`'s Codex entry and nothing else. B-2 through B-5 hold
-  there unchanged: the entry maps Codex's `apply_patch` payload onto the
+  registers `secrets-guard`'s Codex entry and one Codex-only hook that is not part
+  of this area's six, `speccing-pointer` (codex-harness B-2c, D-077). For
+  `secrets-guard`, B-2 through B-5 hold there unchanged: the entry maps Codex's `apply_patch` payload onto the
   Write/Edit inputs the scan already reads, the warning is the same, and nothing
   is denied. It runs only after the Codex user trusts it, and its warning
   renders in Codex's TUI, not in `codex exec` (codex-harness B-2b, D-073).

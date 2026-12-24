@@ -1823,6 +1823,11 @@ speccing-trigger-negative 讀到 **0/2**，符合預期。prompt 與 description
 沒有隔離出來。Codex CLI 0.179.0 預設不把 description 給模型看，neutral prompt 讀到 0/4。證據在
 `docs/plans/v6.7/speccing-routing/`。
 
+**2026-12-24 更新（D-077）**：Codex CLI 0.180.0、`gpt-6.3-astra` medium，沿用同樣的 neutral 與
+negative prompt，共 14 次 `codex exec`。讀數是「第一次改檔前讀了 `speccing` 的 `SKILL.md`」：對照組 neutral
+0/2；加一個描述性名稱的技能，neutral 1/4、negative 0/2；加 SessionStart hook，neutral **4/4**、negative
+0/2。hook 組是原型，提示行附有技能檔案路徑，並略過 hook 信任；正式版依 D8 不附路徑，另跑 8 次複驗，用 Codex 自己的信任設定、不略過信任：neutral **4/4**、拿掉「只在專案目錄內工作」的 neutral 2/2、negative 0/2。原始紀錄已刪除。樣本小，只看方向。
+
 ## 6.2.0 量測輪（2026-10-01，修復後儀器）
 
 本輪量的是 6.2.0 動到的 skill 與 eval 語料。6.2.0 唯一的 skill 修改是 D-038 在
