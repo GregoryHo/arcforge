@@ -167,9 +167,9 @@ a commit that would add a credential (B-3).
 
   From 6.7.0 a Bash command that runs `git commit`, and no other, also waits for
   `secrets-guard` to read what it would add (B-4): two to five read-only git
-  calls. Measured as added time on the hook process, 40 runs each, macOS, M4:
-  21 ms median and 22 ms p95 for a one-line staged change, 77 and 79 for the
-  slowest small case (`git add -A` in a fresh clone), 58 and 61 for a 7 MB
+  calls. Measured as added time on the hook process, 20 runs each, macOS, M4:
+  21 ms median and 22 ms p95 for a one-line staged change, 78 and 82 for the
+  slowest small case (`git add -A` in a fresh clone), 64 and 66 for a 7 MB
   staged diff. A read stops at 8 MiB or 3 s (D-078).
 - **B-9 The diary threshold counts every tool call (6.4.0).** The per-session
   tool count behind B-7's 50-call threshold gains exactly one for every

@@ -408,6 +408,8 @@ function runGit(state, words, gitEnv) {
     if (add) state.adds.push(add);
   } else if (INDEX_COMMANDS.has(git.subcommand)) {
     state.indexKnown = false;
+    // It may undo an add that came before it.
+    state.adds = state.adds.map((add) => ({ ...add, certain: false }));
   } else if (TREE_COMMANDS.has(git.subcommand)) {
     // `checkout -b` and `switch -c` only name a branch; they are how a commit often starts.
     const newBranch = git.args.length === 2 && /^-[bBcC]$/.test(git.args[0].text);

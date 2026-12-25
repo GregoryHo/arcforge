@@ -238,6 +238,27 @@ describe('secrets-guard commit scan: what the command itself adds', () => {
     silent('git add -A && git commit -m move');
   });
 
+  it('finds a new credential on a line that already held one', () => {
+    write('old.js', `const old = ["${KEY_2}", "${KEY}"];\nconst a = 1;\nconst b = 2;\n`);
+    denies('git commit -am x', 'old.js');
+    write('old.js', `const renamed = ["${KEY_2}"];\nconst a = 1;\nconst b = 2;\n`);
+    silent('git commit -am x');
+  });
+
+  it('is not sure of an add that a later command may undo', () => {
+    write('leak.js', LEAK);
+    warns('git add leak.js && git reset -q -- leak.js && git commit -m x', /leak\.js/);
+    denies('git reset -q && git add leak.js && git commit -m x', 'leak.js');
+  });
+
+  it('commit <path> takes only the new files an earlier add names', () => {
+    write('src/app.js', CLEAN);
+    write('src/leak.js', LEAK);
+    silent('git add src/app.js && git commit -m x -- src');
+    denies('git add src && git commit -m x -- src', 'src/leak.js');
+    silent('git add src/leak.js && git commit -m x -- app.js');
+  });
+
   it('denies a credential in the commit message', () => {
     const reason = denies(`git commit --allow-empty -m "use ${KEY}"`);
     assert.match(reason, /the command text/);

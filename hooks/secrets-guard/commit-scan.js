@@ -145,30 +145,28 @@ class Reader {
 
   /** Lines a `git diff` adds, as hits. */
   diff(args, specs) {
-    const { matchSecret, isTestPath } = this.rules;
+    const { matchSecrets, isTestPath } = this.rules;
     const hits = [];
     const out = git([...DIFF_ARGS, ...args, '--', ...specs], this.repo.root, this.deadline);
     walkDiff(out, (file, sign, text) => {
-      const match = matchSecret(text);
-      if (!match) return;
-      if (sign === '-') this.removed.add(match.text);
-      else if (!isTestPath(file)) hits.push({ file, ...match });
+      for (const match of matchSecrets(text)) {
+        if (sign === '-') this.removed.add(match.text);
+        else if (!isTestPath(file)) hits.push({ file, ...match });
+      }
     });
     return hits;
   }
 
-  /** New files git does not track yet; `git diff` never shows them. */
+  /** Names of new files git does not track yet; `git diff` never shows them. */
   untracked(specs, force) {
     const args = ['ls-files', '--others', '-z', ...(force ? [] : ['--exclude-standard'])];
     const out = git([...args, '--', ...specs], this.repo.root, this.deadline);
-    return out
-      .split('\0')
-      .filter(Boolean)
-      .flatMap((file) => this.newFile(file));
+    return out.split('\0').filter(Boolean);
   }
 
+  /** All of a new file's lines are added lines. */
   newFile(file) {
-    const { matchSecret, isTestPath } = this.rules;
+    const { matchSecrets, isTestPath } = this.rules;
     if (isTestPath(file)) return [];
     if (Date.now() > this.deadline) throw new Unread('reading the change took too long');
     const target = path.join(this.repo.root, file);
@@ -181,7 +179,7 @@ class Reader {
     const content = fs.readFileSync(target);
     if (content.subarray(0, BINARY_PROBE).includes(0)) return [];
     this.budget -= stat.size;
-    const matches = content.toString('utf8').split('\n').map(matchSecret).filter(Boolean);
+    const matches = content.toString('utf8').split('\n').flatMap(matchSecrets);
     return matches.map((match) => ({ file, ...match }));
   }
 
@@ -190,7 +188,17 @@ class Reader {
     const specs = paths.map((spec) => toArg(spec));
     // With no HEAD there is nothing to compare to but the index, scanned on its own.
     const hits = this.diff(this.repo.hasHead ? ['HEAD'] : [], specs);
-    return newFiles ? [...hits, ...this.untracked(specs, force)] : hits;
+    if (!newFiles) return hits;
+    return [...hits, ...this.untracked(specs, force).flatMap((file) => this.newFile(file))];
+  }
+
+  /** New files that `add` stages and `commit <path>` then takes. */
+  addedWithin(add, paths) {
+    if (add.update) return [];
+    const args = (specs) => specs.map((spec) => toArg(spec));
+    const taken = new Set(this.untracked(args(paths), true));
+    const added = this.untracked(args(add.paths), add.force).filter((file) => taken.has(file));
+    return added.flatMap((file) => this.newFile(file));
   }
 
   /** What is staged, less the paths a later `git add` replaces. */
@@ -221,9 +229,9 @@ function readPlan(plan, reader, adds) {
     list.flatMap((add) => reader.worktree(add.paths, { newFiles: !add.update, force: add.force }));
 
   if (plan.paths.length > 0 && !plan.include) {
-    const newFiles = adds.length > 0;
-    const force = adds.some((add) => add.force);
-    return { sure: reader.worktree(plan.paths, { newFiles, force }), unsure: [] };
+    const newIn = (list) => list.flatMap((add) => reader.addedWithin(add, plan.paths));
+    const tracked = reader.worktree(plan.paths, { newFiles: false });
+    return { sure: [...tracked, ...newIn(known)], unsure: newIn(guessed) };
   }
 
   const sure = readAdds(known);
@@ -250,8 +258,9 @@ function readPlan(plan, reader, adds) {
 /** File → categories, leaving out credentials the same change removes: those moved. */
 function groupByFile(hits, removed) {
   const files = new Map();
+  const moved = [...removed];
   for (const { file, name, text } of hits) {
-    if (removed.has(text)) continue;
+    if (moved.some((credential) => text.includes(credential))) continue;
     if (!files.has(file)) files.set(file, new Set());
     files.get(file).add(name);
   }
@@ -282,7 +291,7 @@ function scanCommit(plan, rules, deadline) {
 /**
  * Scan the lines the planned commits would add, all within one time budget.
  * @param {Object[]} plans - What `planCommits` returned.
- * @param {{matchSecret: Function, isTestPath: Function}} rules - main.js's rules.
+ * @param {{matchSecrets: Function, isTestPath: Function}} rules - main.js's rules.
  * @returns {{deny: Object[], warn: Object[], unread: string|null}}
  */
 function scanCommits(plans, rules) {

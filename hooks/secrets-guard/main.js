@@ -67,17 +67,18 @@ function isTestPath(filePath) {
 }
 
 /**
- * The first secret shape on one line, or null. Allowlisted lines are skipped.
+ * Every secret shape on one line; none on an allowlisted line.
  * `text` is the credential itself: compare it, never print it.
  * @param {string} line
- * @returns {{name: string, text: string}|null}
+ * @returns {{name: string, text: string}[]}
  */
-function matchSecret(line) {
-  for (const { name, re } of SECRET_PATTERNS) {
-    const match = re.exec(line);
-    if (match) return ALLOWLIST_RE.test(line) ? null : { name, text: match[0] };
-  }
-  return null;
+function matchSecrets(line) {
+  const matches = SECRET_PATTERNS.flatMap(({ name, re }) =>
+    re.test(line)
+      ? [...line.matchAll(new RegExp(re, `${re.flags}g`))].map((m) => ({ name, text: m[0] }))
+      : [],
+  );
+  return matches.length > 0 && ALLOWLIST_RE.test(line) ? [] : matches;
 }
 
 /**
@@ -87,7 +88,7 @@ function matchSecret(line) {
  */
 function scanForSecrets(text) {
   if (typeof text !== 'string' || !text) return [];
-  const findings = text.split('\n').map(matchSecret).filter(Boolean);
+  const findings = text.split('\n').flatMap((line) => matchSecrets(line).slice(0, 1));
   return [...new Set(findings.map((finding) => finding.name))];
 }
 
@@ -164,10 +165,10 @@ function evaluateCommit(command, cwd) {
       return { decision: 'warn', message: buildWarning(inCommand, 'the git commit command') };
     }
     const staged = { dir: cwd, certain: false, indexKnown: true, paths: [], adds: [] };
-    const { warn } = scanCommits([staged], { matchSecret, isTestPath });
+    const { warn } = scanCommits([staged], { matchSecrets, isTestPath });
     return warn.length > 0 ? { decision: 'warn', message: buildCommitWarning(warn, null) } : null;
   }
-  const { deny, warn, unread } = scanCommits(plans, { matchSecret, isTestPath });
+  const { deny, warn, unread } = scanCommits(plans, { matchSecrets, isTestPath });
   if (inCommand.length > 0) deny.unshift({ file: null, categories: inCommand });
   if (deny.length > 0) return { decision: 'deny', message: buildDenyReason(deny) };
   if (warn.length === 0 && !unread) return null;

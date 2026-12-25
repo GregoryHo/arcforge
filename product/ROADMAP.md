@@ -3520,10 +3520,10 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Symptom: with a fake AWS key at `7fcb51c`, `git commit -m "<key>"` warned the
   user and nothing else drew any response, through `main.js` and `codex.js` alike.
 - Verification: Unit: `hooks/__tests__/secrets-guard-commit.test.js` runs both
-  entry files on throwaway repositories and expects one answer; 23 of its 29 cases
+  entry files on throwaway repositories and expects one answer; 26 of its 32 cases
   fail on the previous code. False positives: the added lines of every non-merge
-  commit reachable from any ref, 0 hits in 422 commits of this repository and 0 in
-  2,568 of a private one. Parsing: of 863 distinct past commands that mention
+  commit reachable from any ref, 0 hits in 424 commits of this repository and 0 in
+  2,569 of a private one. Parsing: of 863 distinct past commands that mention
   `git commit`, 784 resolved in full, 39 in part (they can only warn), and 40 hold
   no commit, only the words. Cost: hooks B-7. Codex, codex-cli 0.180.0 with an
   isolated `CODEX_HOME` and a local stand-in for the model: a staged key and
@@ -3540,5 +3540,5 @@ reverse one, append a superseding entry (see AGENTS.md).
   allowlisted word, such as a PEM block, can be committed only from the user's own
   terminal or a test path. A `cd` or `git add` through a shell variable only warns.
   The shapes the patterns miss are the **secrets-guard-more-shapes** wish.
-- Cost accepted: 6 model sessions, a small shell reader to maintain, 21 to 77 ms on a small commit,
+- Cost accepted: 6 model sessions, a small shell reader to maintain, 21 to 78 ms on a small commit,
   and, now and then, a blocked commit that was fine.
