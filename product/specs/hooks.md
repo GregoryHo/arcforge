@@ -89,6 +89,8 @@ a commit that would add a credential (B-3).
   **Residual.** Not read: a message file (`-F <file>`), binary files, a git
   alias, a commit made inside a script, and a file that an earlier part of the
   same line writes — except text the command itself spells out, such as a heredoc.
+  An `if` or `||` is not evaluated: every `git add` in the line is taken to run, so
+  one that does not can hide a staged key whose file has since been cleaned.
 - **B-5 Hook input is untrusted.** Tool names, paths, and prompts arriving in
   hook events are treated as potentially adversarial — validated and sanitized
   before any filesystem or shell use (`.claude/rules/security.md`).

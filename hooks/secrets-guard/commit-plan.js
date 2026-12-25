@@ -318,7 +318,7 @@ function parseAdd(args, dir) {
   const { options, paths } = splitArgs(args, () => false);
   const flags = shortFlags(options);
   const has = (c, ...names) => flags.includes(c) || names.some((name) => options.includes(name));
-  if (has('n', '--dry-run')) return null;
+  if (has('n', '--dry-run') || options.includes('--refresh')) return null;
   const update = has('u', '--update');
   const partial =
     has('p', '--patch') ||
@@ -353,7 +353,8 @@ function parseCommit(args, dir) {
     all: has('a', '--all'),
     include: has('i', '--include'),
     // `--amend --only` with no path rewords a commit and leaves the index out.
-    nothing: has('o', '--only') && paths.length === 0 && !partial,
+    nothing:
+      options.includes('--dry-run') || (has('o', '--only') && paths.length === 0 && !partial),
     paths: found.paths,
     certain: found.certain && !partial,
   };

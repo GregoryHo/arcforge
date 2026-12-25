@@ -265,10 +265,14 @@ describe('secrets-guard commit scan: what the command itself adds', () => {
     denies('GIT_EDITOR=true git add -A && git commit -m x', 'leak.js');
   });
 
-  it('knows that --only without a path leaves the index out', () => {
+  it('knows the forms that stage or commit nothing', () => {
     write('leak.js', LEAK);
     git('add', '.');
     silent('git commit --amend --only -m rename');
+    silent('git commit --dry-run -m x');
+    write('leak.js', CLEAN);
+    denies('git add --refresh leak.js && git commit -m x', 'leak.js');
+    write('leak.js', LEAK);
     denies('git commit --amend -m rename', 'leak.js');
   });
 
