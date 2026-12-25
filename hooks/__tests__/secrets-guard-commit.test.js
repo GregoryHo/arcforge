@@ -251,6 +251,27 @@ describe('secrets-guard commit scan: what the command itself adds', () => {
     denies('git reset -q && git add leak.js && git commit -m x', 'leak.js');
   });
 
+  it('does not count a removal that may not be staged as a move', () => {
+    write('leak.js', `const id = "${KEY_2}";\n`);
+    git('add', '.');
+    write('old.js', 'const a = 1;\nconst b = 2;\n');
+    warns('git add -p old.js && git commit -m x', /leak\.js/);
+  });
+
+  it('is not sure of an add in a repository it cannot name', () => {
+    write('leak.js', LEAK);
+    warns('git -C "$OTHER" add -A && git commit --allow-empty -m x', /leak\.js/);
+    warns('GIT_INDEX_FILE=other git add -A && git commit --allow-empty -m x', /leak\.js/);
+    denies('GIT_EDITOR=true git add -A && git commit -m x', 'leak.js');
+  });
+
+  it('knows that --only without a path leaves the index out', () => {
+    write('leak.js', LEAK);
+    git('add', '.');
+    silent('git commit --amend --only -m rename');
+    denies('git commit --amend -m rename', 'leak.js');
+  });
+
   it('commit <path> takes only the new files an earlier add names', () => {
     write('src/app.js', CLEAN);
     write('src/leak.js', LEAK);

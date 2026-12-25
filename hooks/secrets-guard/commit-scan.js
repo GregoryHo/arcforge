@@ -222,6 +222,7 @@ function addsInRepo(plan, root, deadline) {
 
 /** Hits for one plan, split by whether the commit is sure to contain them. */
 function readPlan(plan, reader, adds) {
+  if (plan.nothing) return { sure: [], unsure: [] };
   const { repo } = reader;
   const known = adds.filter((add) => add.certain);
   const guessed = adds.filter((add) => !add.certain);
@@ -235,7 +236,11 @@ function readPlan(plan, reader, adds) {
   }
 
   const sure = readAdds(known);
+  // What a guessed add removes may stay, so it does not make a credential "moved".
+  const { removed } = reader;
+  reader.removed = new Set();
   const unsure = readAdds(guessed);
+  reader.removed = removed;
   if (plan.paths.length > 0) sure.push(...reader.worktree(plan.paths, { newFiles: false }));
   let rest;
   if (plan.all) {

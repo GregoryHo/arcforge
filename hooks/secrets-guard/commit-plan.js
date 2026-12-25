@@ -352,10 +352,15 @@ function parseCommit(args, dir) {
   return {
     all: has('a', '--all'),
     include: has('i', '--include'),
+    // `--amend --only` with no path rewords a commit and leaves the index out.
+    nothing: has('o', '--only') && paths.length === 0 && !partial,
     paths: found.paths,
     certain: found.certain && !partial,
   };
 }
+
+// Variables that point git at another repository or index; GIT_EDITOR and the like do not.
+const GIT_LOCATION_RE = /^GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|NAMESPACE)=/;
 
 /** Drop assignments, keywords and wrappers in front of the command that runs. */
 function stripPrefix(words) {
@@ -364,13 +369,13 @@ function stripPrefix(words) {
   while (i < words.length) {
     const { text } = words[i];
     if (/^[A-Za-z_]\w*=/.test(text)) {
-      if (text.startsWith('GIT_')) gitEnv = true;
+      if (GIT_LOCATION_RE.test(text)) gitEnv = true;
     } else if (WRAPPERS.has(text)) {
       const runs = words.findIndex(
         (w, at) => at > i && (path.basename(w.text) === 'git' || SHELLS.has(path.basename(w.text))),
       );
       if (runs === -1) return { words: [], gitEnv };
-      if (words.slice(i, runs).some((w) => w.text.startsWith('GIT_'))) gitEnv = true;
+      if (words.slice(i, runs).some((w) => GIT_LOCATION_RE.test(w.text))) gitEnv = true;
       i = runs;
       break;
     } else if (!PREFIX_WORDS.has(text)) {
@@ -405,7 +410,8 @@ function runGit(state, words, gitEnv) {
   const git = parseGit(words, state.dir);
   if (git.subcommand === 'add' || git.subcommand === 'stage') {
     const add = parseAdd(git.args, git.dir);
-    if (add) state.adds.push(add);
+    const known = git.certain && git.dir !== null && !gitEnv;
+    if (add) state.adds.push({ ...add, certain: add.certain && known });
   } else if (INDEX_COMMANDS.has(git.subcommand)) {
     state.indexKnown = false;
     // It may undo an add that came before it.
@@ -454,7 +460,7 @@ function walk(command, state, depth) {
  * @param {string} command
  * @param {string} cwd - Directory the command starts in.
  * @returns {{dir: string|null, certain: boolean, indexKnown: boolean, all: boolean,
- *   include: boolean, paths: {magic: string, path: string}[], adds: Object[]}[]}
+ *   include: boolean, nothing: boolean, paths: {magic: string, path: string}[], adds: Object[]}[]}
  */
 function planCommits(command, cwd) {
   const state = { dir: cwd, adds: [], indexKnown: true, filesKnown: true, plans: [] };

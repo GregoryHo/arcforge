@@ -3520,7 +3520,7 @@ reverse one, append a superseding entry (see AGENTS.md).
 - Symptom: with a fake AWS key at `7fcb51c`, `git commit -m "<key>"` warned the
   user and nothing else drew any response, through `main.js` and `codex.js` alike.
 - Verification: Unit: `hooks/__tests__/secrets-guard-commit.test.js` runs both
-  entry files on throwaway repositories and expects one answer; 26 of its 32 cases
+  entry files on throwaway repositories and expects one answer; 29 of its 35 cases
   fail on the previous code. False positives: the added lines of every non-merge
   commit reachable from any ref, 0 hits in 424 commits of this repository and 0 in
   2,569 of a private one. Parsing: of 863 distinct past commands that mention
