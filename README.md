@@ -62,13 +62,13 @@ All 16 skills load, listed as `arcforge:<name>`. Codex has no slash commands for
 | The 8 skills that need no engine — `using`, `brainstorming`, `speccing`, `executing`, `tdd`, `debugging`, `code-review`, `diagramming-obsidian` | Work fully |
 | The 8 skills that shell out to the `arcforge` CLI — `dispatching`, `looping`, `finishing`, `evaluating`, `learning`, `writing-skills`, `maintaining-obsidian`, `sessions` | Work once the CLI is installed with `npm install -g` as above; without it, their CLI steps report `command not found`, because Codex does not put a plugin's `bin/` on `PATH`. Where a step needs one of the Claude Code-only subsystems below, the command runs but that subsystem does not |
 | `sessions`, one of those eight | Handovers, resuming from a `.handovers/` file, the when-to-compact table, and, with the CLI installed, the named archive (`arcforge session`) work. The compaction indicator it describes does not appear: that line comes from a Claude Code hook, so on Codex you decide when to run the table yourself |
-| `secrets-guard`, the credential warning | Runs once you trust it (below) |
+| `secrets-guard`, the credential check | Runs once you trust it (below) |
 | `speccing-pointer`, which makes `speccing` fire on its own | Runs once you trust it (below) |
 | The other five hooks, the learning subsystem, the eval harness, the unattended loop | Do not run — they are built on Claude Code's hook protocol and on spawning `claude` |
 
 Two hooks run on Codex, and **neither does anything until you trust it**. Codex runs no plugin hook you have not trusted, so the first time you start Codex after installing, it shows **Hooks need review** with two arcforge hooks listed. Trust them there or later with `/hooks`; if you decline, every skill still works when you invoke it. Codex asks again after each arcforge upgrade, because the trust is tied to the installed files.
 
-- `secrets-guard` (`PreToolUse`) warns when a file change or a `git commit` command looks like it carries a credential. It only warns; it never stops the write. The warning appears in the interactive TUI, under the hook's line; `codex exec` shows only that the hook ran, not what it said.
+- `secrets-guard` (`PreToolUse`) warns when a file change looks like it carries a credential, and blocks a `git commit` that would add one, telling the agent which file and what to do. It never stops a file change. A warning appears in the interactive TUI, under the hook's line; `codex exec` shows only that the hook ran, not what it said. A blocked commit shows in both.
 - `speccing-pointer` (`SessionStart`) adds one line to the session's context when the directory you start Codex in has a `product/specs` folder: read the `speccing` skill before changing code. Anywhere else it adds nothing. Codex shows its model a skill's name but not its description, so without this line `speccing` does not fire on its own there.
 
 The other hooks ship in the same tree, but Codex never loads them. Their registry is named `hooks/claude-code.json` and only the Claude Code manifest names it; the Codex manifest names `hooks/codex.json`, which holds the two hooks above, and Codex's default hook location, `hooks/hooks.json`, is deliberately left empty. <!-- doc-ref-lint: ignore R1 names the path that must NOT exist; its absence is the guard (check:hooks) -->
@@ -132,13 +132,13 @@ Full per-skill detail lives in the **[Skills Reference](docs/guide/skills-refere
 
 ## Hooks
 
-Six components register on six Claude Code lifecycle events; on Codex only `secrets-guard` runs, beside a Codex-only hook, `speccing-pointer` (see *Codex CLI* above). They run in the background, add at most a few hundred tokens per session, and never block your work.
+Six components register on six Claude Code lifecycle events; on Codex only `secrets-guard` runs, beside a Codex-only hook, `speccing-pointer` (see *Codex CLI* above). They run in the background, add at most a few hundred tokens per session, and never block your work, with one exception: a `git commit` that would add a credential.
 
 | Component | Event(s) | What it does |
 |---|---|---|
 | `session-tracker` | SessionStart, Stop | Creates the session record, injects activated instincts, pending notices, and a one-line pointer to the newest session archive, finalizes on stop |
 | `user-message-counter` | UserPromptSubmit | Counts user messages for the diary threshold |
-| `secrets-guard` | PreToolUse | Warn-only scan for hardcoded credentials in edits, writes, and `git commit` command text (not staged content) |
+| `secrets-guard` | PreToolUse | Warns on hardcoded credentials in edits and writes; blocks a `git commit` that would add one |
 | `observe` | PreToolUse, PostToolUse | Appends tool observations for the opt-in learning subsystem |
 | `compact-suggester` | PostToolUse | Suggests `/compact` once a session gets long |
 | `pre-compact` | PreCompact | Checkpoints state before compaction |

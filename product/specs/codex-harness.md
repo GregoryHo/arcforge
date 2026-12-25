@@ -76,7 +76,7 @@ whole and fails halfway through a workflow.
   to hold a security boundary that one careless grant defeats. B-2b does ask
   for a grant, but for a hook written for Codex, not as the guard keeping
   Claude Code's out.
-- **B-2b One hook crosses: `secrets-guard`, warn-only (D-073).** The Codex
+- **B-2b One hook crosses: `secrets-guard` (D-073).** The Codex
   manifest declares `"hooks": "./hooks/codex.json"`, whose PreToolUse
   command runs `hooks/secrets-guard/codex.js`. That entry translates and
   decides nothing: Codex sends a file change as one `apply_patch` call with the
@@ -84,12 +84,15 @@ whole and fails halfway through a workflow.
   added lines and each updated file an Edit of its added lines, and the result
   goes to the same `evaluate` Claude Code runs; a `Bash` payload already has
   Claude Code's shape and passes through. Same patterns, same allowlists, same
-  warning, never a deny ([hooks](hooks.md) B-3, B-4).
+  decisions: a file change only warns, and a `git commit` that would add a
+  credential is denied, with a reason the agent reads ([hooks](hooks.md) B-3,
+  B-4, D-078). `codex exec` prints that reason too. Checked on codex-cli 0.180.0:
+  the deny stops the commit, also when the shell call sets its own `workdir`.
 
   Codex runs a plugin hook only once the user trusts it: at startup it shows
   *Hooks need review* with this hook and B-2c's listed, and `/hooks` trusts them.
   Untrusted, it does not run and Codex says nothing more. The trust is pinned
-  to the plugin's content hash, so each upgrade asks again. The warning renders
+  to the plugin's content hash, so each upgrade asks again. A warning renders
   in the TUI under the hook's line; `codex exec` reports only that the hook
   completed. Measured on codex-cli 0.179.0 (#329, D-073).
 
@@ -212,7 +215,8 @@ whole and fails halfway through a workflow.
   should be able to decide whether to install without running anything, and
   that includes the trust question the install asks: the README names both hooks,
   says that neither runs until trusted, what each does, that `secrets-guard`
-  only warns and shows in the TUI and not in `codex exec`, and that declining
+  blocks a commit that would add a credential and otherwise only warns, in the
+  TUI and not in `codex exec`, and that declining
   leaves every skill working when invoked (B-2b, B-2c).
 
   The note is scoped to the whole toolkit, not to the table under it: **wherever
@@ -327,5 +331,7 @@ unless a bullet names a later version:
   B-2b, B-6, B-8).
 - **D-077** — 6.7.0 adds a Codex-only SessionStart hook that points at `speccing`
   in a repo with `product/specs`, once the user trusts it (B-2, B-2b, B-2c, B-6).
+- **D-078** — `secrets-guard` denies a commit that would add a credential, on
+  Codex as on Claude Code (B-2b, B-6).
 
 See the [ROADMAP Decision Log](../ROADMAP.md#decision-log).

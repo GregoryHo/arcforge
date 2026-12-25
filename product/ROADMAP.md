@@ -20,7 +20,7 @@ decision *and* every reversal. How to maintain this file: [`product/AGENTS.md`](
 | 6.5.1 | `v6.5.1` | instrument repairs · flaky tests · bounded transcript parse, no measurement | **shipped** | Repairs to the instrument 6.5.0's round left in debt: a transcript keeps an Agent call's whole input and marks a tool result the host flagged as an error, with the `Bash` exit code when the result text carries one, and each row records the transcript format it was written under; a provider limit that lands after the agent's tool calls is recognised by the shape of the session's last message and leaves every scored pool; each trial's raw stream-json is kept beside its run; a preflight rerun keeps the record it replaces; and an A/B's grading files are named per arm, so the two arms no longer overwrite each other. Four flaky tests are fixed at their causes and a fifth, a jest worker crash, gets a reproduction attempt; the diary transcript parse reads at most its last 8 MiB (#172); and the CLI guide names the commands that have no human format and print the same JSON with or without `--json`. No new flag or command, and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`, so it ships as a patch without a live eval session (D-065). | [eval](specs/eval.md) · [hooks](specs/hooks.md) · [cli](specs/cli.md) |
 | 6.6.0 | `v6.6.0` | second staged skill directory · #184 handoff scenario · #185 layout V2 · #256 block model · one measurement round | **shipped** | An A/B's treatment can be given a second skill's directory beside the one it is injected with, through `--also-stage` — staged the way the first is, and named in one line the way the host lists a skill that is available, its body never injected (D-067). The `maintaining-obsidian` lint helpers' block model (#256) rides along on contract tests: it sits under `skills/`, so only a version with a measurement round can carry it. A minor because it adds an `arcforge eval` flag; the round, capped at about 45 trial sessions and run one live eval at a time at `61b19e46`, spent 7, each measurement behind an offline design gate, and read two ceilings and no A/B: the `executing` to `dispatching` handoff (#184), on `eval-executing-dispatch-acceptance`, whose two arms are injected with the same `executing` text and differ only in a staged `dispatching`, read baseline 3/3 in preflight, every baseline carrying the acceptance criteria into the subagent's brief byte for byte; and the `diagramming-obsidian` layout reference (#185), on `eval-diagramming-obsidian-layout-grid` Version 2 — its second and last design, six equal services in one row with no width named — read baseline 3/3, every baseline choosing the Primary width and widening the old grid's pitch on its own. Both close as findings — at k=3 on one fixture and one model, for injected skill text — so the `--also-stage` A/B has not run live and the flag's evidence is its contract tests; the round's two infrastructure reruns went to the fixture's commit signing and to an operator write during a trial, and the `diagramming-obsidian` verify-exit sentence stayed out of it, deferred (D-066, D-068, D-069). | [eval](specs/eval.md) · [obsidian](specs/obsidian.md) · [skill-system](specs/skill-system.md) |
 | 6.6.1 | — | the CLI on Codex's PATH | **next ← we are here** | The eight CLI-backed skills stop reporting `command not found` on Codex: its install path gains `npm install -g github:GregoryHo/arcforge#v<version>`, which puts the same tagged CLI on the `PATH` Codex shells inherit, so skills keep calling the bare `arcforge` and D1/D9 are untouched. A patch: no new command or flag and nothing under `skills/`, `evals/scenarios/` or `evals/fixtures/`; the README's two copies of the tag become a `check:versions` location (D-070). | [codex-harness](specs/codex-harness.md) |
-| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard and a speccing pointer on Codex | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, warn-only, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other Claude Code hook stays there (D-073). A second, Codex-only hook, `speccing-pointer`, points the agent at the `speccing` skill at session start in a repo with `product/specs`, under the same trust, because Codex does not show its model skill descriptions (D-077). Every skill body is back under the 150-line soft cap, with no behavioural instruction cut: `learning`, `speccing` and `code-review`, each read not regressed on Codex and `code-review` on Claude Code as well (D-074), and `diagramming-obsidian`, `evaluating` and `dispatching`, each read not regressed on Claude Code with its skill files staged (D-075). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
+| 6.7.0 | — | a harness-neutral runner for eval trials · secrets-guard and a speccing pointer on Codex · commits that would add a credential are blocked | next | `arcforge eval run`, `preflight` and skill-scope `ab` take `--harness codex`, so a skill's effect can be measured on Codex CLI as well as Claude Code: the trial session is `codex exec` with every Codex isolation flag that exists, its event stream read back into the transcript grammar the graders match, and the harness a pooling condition. The model grader and the release benchmark stay on Claude Code. The operator's global `~/.codex/AGENTS.md` reaches Codex trials — no flag keeps it out without moving Codex off the operator's login — and is recorded on every row rather than hidden. A minor because it adds an `arcforge eval` flag (D-071). One hook crosses to Codex: `secrets-guard`, through a Codex-only `hooks/codex.json` that the Codex manifest names and the user trusts once per install or upgrade; its Codex entry maps `apply_patch` to the edits it already scans, and every other Claude Code hook stays there (D-073). A second, Codex-only hook, `speccing-pointer`, points the agent at the `speccing` skill at session start in a repo with `product/specs`, under the same trust, because Codex does not show its model skill descriptions (D-077). On both hosts `secrets-guard` now reads what a `git commit` would add, staged or named by a `git add` in the same command, and denies the commit when it holds a credential shape; edits and writes still only warn (D-078). Every skill body is back under the 150-line soft cap, with no behavioural instruction cut: `learning`, `speccing` and `code-review`, each read not regressed on Codex and `code-review` on Claude Code as well (D-074), and `diagramming-obsidian`, `evaluating` and `dispatching`, each read not regressed on Claude Code with its skill files staged (D-075). | [eval](specs/eval.md) · [codex-harness](specs/codex-harness.md) · [hooks](specs/hooks.md) · [skill-system](specs/skill-system.md) |
 
 > Un-scheduled ideas live in the [Backlog](BACKLOG.md); a wish graduates into a
 > version (row + spec + Decision Log entry) when picked.
@@ -796,7 +796,7 @@ reverse one, append a superseding entry (see AGENTS.md).
 ### D-029 — secrets-guard's docs say it scans the commit command, not the commit
 - Date: 2026-09-30
 - Version: 6.1.1
-- Status: Accepted
+- Status: Superseded-by: D-078
 - Decision: hooks B-4, the README and the hooks guide say that on `git commit`
   the guard scans the command string, not the content being committed;
   scanning staged content becomes the `secrets-guard-staged-scan` wish.
@@ -3491,3 +3491,54 @@ reverse one, append a superseding entry (see AGENTS.md).
   twice, and any repo with a `product/specs` folder gets it.
 - Cost accepted: 22 Codex sessions, one more hook for a Codex user to trust, and a
   trust prompt that lists two hooks.
+
+### D-078 — secrets-guard blocks a commit that would add a credential
+- Date: 2026-12-25
+- Version: 6.7.0
+- Supersedes: D-029
+- Refines: D-073
+- Status: Accepted
+- Decision: On both hosts, a Bash command that runs `git commit` is denied when
+  its text, or a line the commit would add, holds a credential shape. The answer
+  is `permissionDecision: "deny"` with a reason that names the file, the category
+  and the remedy, never the credential. This ends hooks B-3's position that no
+  hook denies anything, and with it D-073's "warn-only" for commits; D-073's
+  crossing, registry and trust stand. Edits, writes and `apply_patch` still only
+  warn. The patterns and the allowlist do not change, and neither registry does.
+  A hit denies only when the hook is sure the commit would hold it; what it
+  cannot resolve warns, and what it cannot read is allowed with a notice.
+- Why: D-029 kept the scan to the command text and left the rest as a wish until
+  its cost was measured. Meanwhile the common paths were silent: a key in a staged
+  file, in `git add x && git commit`, and in `git commit -am`. The warning, where
+  there was one, is a `systemMessage`, which the agent making the commit never
+  sees. Once a key is in history it must be rotated, so the commit is the one
+  place where a false positive costs less than a miss, and an edit is not. The
+  maintainer chose blocking over a better warning on 2026-12-25. `ask` was not an
+  option: Codex does not support it. Reading the command text is
+  needed because PreToolUse runs first, when `git add x && git commit` has staged
+  nothing.
+- Symptom: with a fake AWS key at `7fcb51c`, `git commit -m "<key>"` warned the
+  user and nothing else drew any response, through `main.js` and `codex.js` alike.
+- Verification: Unit: `hooks/__tests__/secrets-guard-commit.test.js` runs both
+  entry files on throwaway repositories and expects one answer; 23 of its 29 cases
+  fail on the previous code. False positives: the added lines of every non-merge
+  commit reachable from any ref, 0 hits in 422 commits of this repository and 0 in
+  2,568 of a private one. Parsing: of 863 distinct past commands that mention
+  `git commit`, 784 resolved in full, 39 in part (they can only warn), and 40 hold
+  no commit, only the words. Cost: hooks B-7. Codex, codex-cli 0.180.0 with an
+  isolated `CODEX_HOME` and a local stand-in for the model: a staged key and
+  `git add && git commit` were blocked and the reason reached the model; a clean
+  commit went through. Live, 6 sessions: on Claude Code 2.1.357 (`sonnet`) a staged
+  key, `git add && git commit` and an open "commit this file" request were all
+  blocked, and a clean commit was not; on Codex (`gpt-6.3-astra`, medium, the hook
+  trusted for the run) a staged key was blocked and a clean commit was not. No key
+  reached history. Asked openly, the agent did not repair the file: it reported the
+  block, proposed the environment variable and stopped.
+- Residual: One live run per case, so direction only. A guard against accidents, not against intent: hooks B-4 lists what is
+  not read, and an agent told how to let an example through could misuse it. A
+  first commit and a merge commit only warn. A line in a file with no room for an
+  allowlisted word, such as a PEM block, can be committed only from the user's own
+  terminal or a test path. A `cd` or `git add` through a shell variable only warns.
+  The shapes the patterns miss are the **secrets-guard-more-shapes** wish.
+- Cost accepted: 6 model sessions, a small shell reader to maintain, 21 to 77 ms on a small commit,
+  and, now and then, a blocked commit that was fine.

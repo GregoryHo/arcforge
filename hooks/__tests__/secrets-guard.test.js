@@ -1,9 +1,9 @@
 /**
  * secrets-guard tests (Node --test runner).
  *
- * WARN-first: a hit returns a warning string (rendered as a systemMessage);
- * allowlisted / benign / non-target inputs return null. The guard never echoes
- * the matched secret into the warning.
+ * A hit in an Edit or Write warns; a hit in a `git commit` command denies (D-078);
+ * allowlisted / benign / non-target inputs return null. No message echoes the
+ * matched secret. The commit scan itself is in secrets-guard-commit.test.js.
  */
 
 const { describe, it } = require('node:test');
@@ -46,18 +46,18 @@ describe('secrets-guard scanForSecrets', () => {
 
 describe('secrets-guard evaluate', () => {
   it('warns on a Write introducing a secret', () => {
-    const warning = evaluate({
+    const { decision, message: warning } = evaluate({
       tool_name: 'Write',
       tool_input: { file_path: 'src/config.js', content: `const key = "${AWS_KEY}";\n` },
       cwd: '/tmp',
     });
-    assert.ok(warning, 'should warn');
+    assert.strictEqual(decision, 'warn');
     assert.ok(warning.includes('AWS access key id'), 'names the finding category');
     assert.ok(!warning.includes(AWS_KEY), 'must NOT echo the secret itself');
   });
 
   it('warns when an Edit adds a secret in new_string', () => {
-    const warning = evaluate({
+    const { decision, message: warning } = evaluate({
       tool_name: 'Edit',
       tool_input: {
         file_path: 'src/config.js',
@@ -66,7 +66,7 @@ describe('secrets-guard evaluate', () => {
       },
       cwd: '/tmp',
     });
-    assert.ok(warning, 'should warn');
+    assert.strictEqual(decision, 'warn');
     assert.ok(warning.includes('AWS access key id'), 'names the finding category');
     assert.ok(!warning.includes(AWS_KEY), 'must NOT echo the secret itself');
   });
@@ -94,17 +94,18 @@ describe('secrets-guard evaluate', () => {
     }
   });
 
-  it('warns on a git commit command carrying a secret', () => {
-    const warning = evaluate({
+  it('denies a git commit command carrying a secret', () => {
+    const { decision, message } = evaluate({
       tool_name: 'Bash',
       tool_input: { command: `git commit -m "add ${AWS_KEY} to prod"` },
       cwd: '/tmp',
     });
-    assert.ok(warning, 'should warn');
-    assert.ok(warning.includes('AWS access key id'));
+    assert.strictEqual(decision, 'deny');
+    assert.ok(message.includes('AWS access key id'));
+    assert.ok(!message.includes(AWS_KEY), 'must NOT echo the secret itself');
   });
 
-  it('warns on a git commit reached through git global options', () => {
+  it('denies a git commit reached through git global options', () => {
     for (const prefix of [
       'git -c commit.gpgsign=false',
       'git -c "user.name=A B"',
@@ -112,12 +113,12 @@ describe('secrets-guard evaluate', () => {
       'git --no-pager',
       'git --git-dir=.git --work-tree .',
     ]) {
-      const warning = evaluate({
+      const result = evaluate({
         tool_name: 'Bash',
         tool_input: { command: `${prefix} commit -m "add ${AWS_KEY} to prod"` },
         cwd: '/tmp',
       });
-      assert.ok(warning, `should warn for: ${prefix} commit`);
+      assert.strictEqual(result?.decision, 'deny', `should deny: ${prefix} commit`);
     }
   });
 

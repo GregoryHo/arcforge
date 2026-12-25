@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * secrets-guard, Codex entry — the same warn-only scan, fed from Codex's payload.
+ * secrets-guard, Codex entry — the same scan, fed from Codex's payload.
  *
  * Codex's PreToolUse payload uses Claude Code's keys, but writes do not arrive
  * as Edit/Write: a file change is one `apply_patch` call whose `tool_input.command`
@@ -8,15 +8,16 @@
  * arrive as `Bash` with the bare command, which main.js already reads. This file
  * only translates: each `*** Add File:` section becomes a Write of its added
  * lines, each `*** Update File:` section an Edit whose new_string is its added
- * lines, and the decision stays in main.js's `evaluate`. Any other payload is
- * passed through unchanged, so whatever main.js ignores is ignored here too.
+ * lines, and the decision stays in main.js's `evaluate`: a patch only ever warns,
+ * and a `git commit` is denied as on Claude Code. Any other payload is passed
+ * through unchanged, so whatever main.js ignores is ignored here too.
  *
  * Registered only by hooks/codex.json, which only .codex-plugin/plugin.json names
  * (D-073); Claude Code never runs this file.
  */
 
-const { readStdinSync, parseStdinJson, output } = require('../../scripts/lib/utils');
-const { evaluate } = require('./main');
+const { readStdinSync, parseStdinJson } = require('../../scripts/lib/utils');
+const { evaluate, outputResult } = require('./main');
 
 const SECTION_RE = /^\*\*\* (Add|Update) File: (.+)$/;
 
@@ -65,24 +66,24 @@ function toClaudeInputs(input) {
 }
 
 /**
- * Warning text for a Codex payload, or null. Distinct warnings are joined so a
- * patch touching several files reports each once.
+ * Decision for a Codex payload, or null. A patch touching several files reports
+ * each distinct warning once.
  * @param {Object|null} input
- * @returns {string|null}
+ * @returns {{decision: 'deny'|'warn', message: string}|null}
  */
 function evaluateCodex(input) {
-  const warnings = [...new Set(toClaudeInputs(input).map(evaluate).filter(Boolean))];
-  return warnings.length > 0 ? warnings.join('') : null;
+  const results = toClaudeInputs(input).map(evaluate).filter(Boolean);
+  const denied = results.find((result) => result.decision === 'deny');
+  if (denied) return denied;
+  const warnings = [...new Set(results.map((result) => result.message))];
+  return warnings.length > 0 ? { decision: 'warn', message: warnings.join('') } : null;
 }
 
 function main() {
   try {
-    const warning = evaluateCodex(parseStdinJson(readStdinSync()));
-    if (warning) {
-      output({ systemMessage: warning });
-    }
+    outputResult(evaluateCodex(parseStdinJson(readStdinSync())));
   } catch {
-    // Non-blocking — never crash the session.
+    // Fail open — an error in the guard never stops the call or the session.
   }
 }
 

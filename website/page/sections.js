@@ -734,7 +734,7 @@ function Platforms({
     name: 'Codex CLI',
     tag: 'SKILLS + TWO HOOKS',
     cmd: ['codex plugin marketplace add GregoryHo/arcforge', 'codex plugin add arcforge@arcforge-dev'],
-    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. Two hooks run there once you trust them: secrets-guard, the credential warning, and speccing-pointer, which makes speccing fire in a repo with product/specs. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
+    note: 'All 16 skills load from the same tree \u2014 8 of them work in full. The other 8 shell out to the arcforge CLI, which Codex does not put on PATH: install it once with npm, as the README shows, or those steps fail with command not found. Two hooks run there once you trust them: secrets-guard, which blocks a commit that would add a credential, and speccing-pointer, which makes speccing fire in a repo with product/specs. The other hooks, the learning subsystem, the eval harness and the unattended loop stay Claude Code\u2019s. The README names all 16 before you install.'
   }, {
     name: 'Node.js',
     tag: 'THAT IS ALL',
@@ -984,7 +984,7 @@ function SkillRow({
 function Hooks({
   theme: t
 }) {
-  const hooks = [['SessionStart', 'session-tracker/inject-context', 'Injects activated instincts, pending notices, and a pointer to the newest session archive.'], ['SessionStart', 'session-tracker/start', 'Creates the session file; lazily starts the observer daemon.'], ['UserPromptSubmit', 'user-message-counter', 'Counts user messages toward the diary threshold.'], ['PreToolUse', 'secrets-guard', 'Warn-only scan for hardcoded credentials in edits, writes, and git commit command text (not staged content).'], ['PreToolUse', 'observe', 'Appends the pre-tool observation, async and off the blocking path.'], ['PostToolUse', 'observe', 'Appends the post-tool observation.'], ['PostToolUse', 'compact-suggester', 'Tracks the tool count and suggests /compact at the threshold.'], ['PreCompact', 'pre-compact', 'Resets suggester state and captures the diary before compaction.'], ['Stop', 'session-tracker/end', 'Finalizes the session and runs the threshold-gated diary capture.']];
+  const hooks = [['SessionStart', 'session-tracker/inject-context', 'Injects activated instincts, pending notices, and a pointer to the newest session archive.'], ['SessionStart', 'session-tracker/start', 'Creates the session file; lazily starts the observer daemon.'], ['UserPromptSubmit', 'user-message-counter', 'Counts user messages toward the diary threshold.'], ['PreToolUse', 'secrets-guard', 'Warns on hardcoded credentials in edits and writes; blocks a git commit that would add one.'], ['PreToolUse', 'observe', 'Appends the pre-tool observation, async and off the blocking path.'], ['PostToolUse', 'observe', 'Appends the post-tool observation.'], ['PostToolUse', 'compact-suggester', 'Tracks the tool count and suggests /compact at the threshold.'], ['PreCompact', 'pre-compact', 'Resets suggester state and captures the diary before compaction.'], ['Stop', 'session-tracker/end', 'Finalizes the session and runs the threshold-gated diary capture.']];
   return /*#__PURE__*/React.createElement(PageSection, {
     theme: t,
     id: "hooks"

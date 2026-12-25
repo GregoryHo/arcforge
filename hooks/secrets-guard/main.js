@@ -1,23 +1,30 @@
 #!/usr/bin/env node
 /**
- * secrets-guard — PreToolUse WARN-first scan for hardcoded credentials.
+ * secrets-guard — PreToolUse scan for hardcoded credentials.
  *
- * Scans the new text of an Edit / the full content of a Write, and the string of
- * a `git commit` Bash command, for common key/token shapes (AWS access keys,
- * private-key PEM headers, provider tokens, hardcoded credential assignments). On a
- * hit it emits a user-facing WARNING (systemMessage) and never denies the tool
- * call — the guard is warn-only by contract (hooks B-3). For `git commit` only the
- * command string is scanned; the staged content is not read (hooks B-4). A
- * test-credential allowlist (lines/paths containing test/example/fixture/dummy/…)
- * suppresses the common false positives.
+ * Looks for common key/token shapes (AWS access keys, private-key PEM headers,
+ * provider tokens, hardcoded credential assignments) in two places, and answers
+ * differently:
  *
- * The warning names the finding category but never echoes the matched secret,
- * so the message itself cannot leak the credential. Untrusted path fragments in
- * the message are stripped of control characters (security.md).
+ * - The new text of an Edit / the full content of a Write: a user-facing WARNING
+ *   (systemMessage). A write is never denied.
+ * - A Bash command that runs `git commit`: the command text, and the lines the
+ *   commit would add (commit-plan.js works out which, commit-scan.js reads them).
+ *   A hit DENIES the call, with a reason the agent can act on (hooks B-3, D-078).
+ *   What cannot be read or is not certain to be committed only warns.
+ *
+ * Every error allows the call. A test-credential allowlist (lines/paths containing
+ * test/example/fixture/dummy/…) suppresses the common false positives.
+ *
+ * Messages name the file and the finding category but never echo the matched
+ * secret, so a message cannot leak the credential. Untrusted path fragments are
+ * stripped of control characters (security.md).
  */
 
 const { readStdinSync, parseStdinJson, output } = require('../../scripts/lib/utils');
 const { computeWriteContent } = require('../../scripts/lib/resulting-content');
+const { planCommits } = require('./commit-plan');
+const { scanCommits } = require('./commit-scan');
 
 // `git commit`, with any git global options between the two words
 // (`git -c k=v commit`, `git -C dir commit`, `git --no-pager commit`). Only the
@@ -42,7 +49,7 @@ const SECRET_PATTERNS = [
 ];
 
 // Lines (or file paths) that look like test/example material — a hit there is a
-// fixture, not a leak. Warn-only tolerates the occasional miss.
+// fixture, not a leak. It is also how a user or agent lets a real example through.
 const ALLOWLIST_RE =
   /\b(?:test|tests|example|examples|fixture|fixtures|sample|dummy|placeholder|redacted|changeme|fake|mock|your[_-]?\w*|xxx+)\b/i;
 
@@ -60,24 +67,28 @@ function isTestPath(filePath) {
 }
 
 /**
+ * The first secret shape on one line, or null. Allowlisted lines are skipped.
+ * `text` is the credential itself: compare it, never print it.
+ * @param {string} line
+ * @returns {{name: string, text: string}|null}
+ */
+function matchSecret(line) {
+  for (const { name, re } of SECRET_PATTERNS) {
+    const match = re.exec(line);
+    if (match) return ALLOWLIST_RE.test(line) ? null : { name, text: match[0] };
+  }
+  return null;
+}
+
+/**
  * Scan text for secret shapes, returning the distinct finding categories.
- * Allowlisted lines are skipped.
  * @param {string} text
  * @returns {string[]}
  */
 function scanForSecrets(text) {
   if (typeof text !== 'string' || !text) return [];
-  const findings = [];
-  for (const line of text.split('\n')) {
-    if (ALLOWLIST_RE.test(line)) continue;
-    for (const { name, re } of SECRET_PATTERNS) {
-      if (re.test(line)) {
-        findings.push(name);
-        break;
-      }
-    }
-  }
-  return [...new Set(findings)];
+  const findings = text.split('\n').map(matchSecret).filter(Boolean);
+  return [...new Set(findings.map((finding) => finding.name))];
 }
 
 function buildWarning(findings, where) {
@@ -89,10 +100,85 @@ function buildWarning(findings, where) {
   );
 }
 
+const MAX_LISTED = 10;
+
+/** A file name that is safe to show: it can hold control characters, or a key. */
+function displayPath(file) {
+  let name = sanitize(file).replace(/`/g, "'");
+  for (const { re } of SECRET_PATTERNS) name = name.replace(new RegExp(re, 'gi'), '[removed]');
+  return name.length > 200 ? `${name.slice(0, 200)}…` : name;
+}
+
+function listFindings(findings) {
+  const lines = findings.slice(0, MAX_LISTED).map(({ file, categories }) => {
+    const where = file === null ? 'the command text' : `\`${displayPath(file)}\``;
+    return `- ${where}: ${categories.join(', ')}`;
+  });
+  const more = findings.length - MAX_LISTED;
+  if (more > 0) lines.push(`- and ${more} more`);
+  return lines.join('\n');
+}
+
+function buildDenyReason(findings) {
+  return (
+    'secrets-guard blocked this commit: it would add what looks like a credential.\n' +
+    `${listFindings(findings)}\n` +
+    'Remove it and read the value from an environment variable instead, then commit again. ' +
+    'Make the fix in its own command: files are checked before a command runs. ' +
+    'A real credential must also be rotated; tell the user. ' +
+    'Only if it is a genuine example, put a word such as "example" on that line.'
+  );
+}
+
+function buildCommitWarning(findings, unread) {
+  const parts = [];
+  if (findings.length > 0) {
+    parts.push(
+      `⚠️ This commit may add a credential:\n${listFindings(findings)}\n` +
+        'It was not blocked, because the check could not be sure of what it would contain. ' +
+        'If the credential is real, remove it from the commit and rotate it.',
+    );
+  }
+  if (unread) {
+    parts.push(`⚠️ secrets-guard did not fully check this commit for credentials: ${unread}.`);
+  }
+  return `\n${parts.join('\n')}\n`;
+}
+
 /**
- * Pure decision core for a PreToolUse event. Returns a warning string, or null.
+ * Decide on a Bash command that mentions `git commit`.
+ * @returns {{decision: 'deny'|'warn', message: string}|null}
+ */
+function evaluateCommit(command, cwd) {
+  const inCommand = scanForSecrets(command);
+  let plans;
+  try {
+    plans = planCommits(command, cwd);
+  } catch {
+    plans = [{ dir: null }]; // Too deeply nested to read: allow, and say so.
+  }
+  if (plans.length === 0) {
+    // The words are there but no commit was recognised: quoted text, or a launcher
+    // this hook does not know. Check what is staged, and at most warn.
+    if (inCommand.length > 0) {
+      return { decision: 'warn', message: buildWarning(inCommand, 'the git commit command') };
+    }
+    const staged = { dir: cwd, certain: false, indexKnown: true, paths: [], adds: [] };
+    const { warn } = scanCommits([staged], { matchSecret, isTestPath });
+    return warn.length > 0 ? { decision: 'warn', message: buildCommitWarning(warn, null) } : null;
+  }
+  const { deny, warn, unread } = scanCommits(plans, { matchSecret, isTestPath });
+  if (inCommand.length > 0) deny.unshift({ file: null, categories: inCommand });
+  if (deny.length > 0) return { decision: 'deny', message: buildDenyReason(deny) };
+  if (warn.length === 0 && !unread) return null;
+  return { decision: 'warn', message: buildCommitWarning(warn, unread) };
+}
+
+/**
+ * Decision core for a PreToolUse event. Reads the repository for a commit, and
+ * nothing for an Edit or Write.
  * @param {Object|null} input - Parsed hook stdin.
- * @returns {string|null}
+ * @returns {{decision: 'deny'|'warn', message: string}|null}
  */
 function evaluate(input) {
   if (!input) return null;
@@ -119,33 +205,46 @@ function evaluate(input) {
     }
     const findings = scanForSecrets(content);
     if (findings.length === 0) return null;
-    return buildWarning(findings, `\`${sanitize(filePath)}\``);
+    const message = buildWarning(findings, `\`${sanitize(filePath)}\``);
+    return { decision: 'warn', message };
   }
 
   if (tool === 'Bash') {
     const command = input.tool_input?.command;
     if (typeof command !== 'string' || !GIT_COMMIT_RE.test(command)) return null;
-    const findings = scanForSecrets(command);
-    if (findings.length === 0) return null;
-    return buildWarning(findings, 'the git commit command');
+    return evaluateCommit(command, typeof input.cwd === 'string' ? input.cwd : process.cwd());
   }
 
   return null;
 }
 
+/** Print a decision in the PreToolUse shape both hosts read. */
+function outputResult(result) {
+  if (!result) return;
+  if (result.decision === 'deny') {
+    output({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: result.message,
+      },
+    });
+  } else {
+    output({ systemMessage: result.message });
+  }
+}
+
 function main() {
   try {
-    const warning = evaluate(parseStdinJson(readStdinSync()));
-    if (warning) {
-      output({ systemMessage: warning });
-    }
+    outputResult(evaluate(parseStdinJson(readStdinSync())));
   } catch {
-    // Non-blocking — never crash the session.
+    // Fail open — an error in the guard never stops the call or the session.
   }
 }
 
 module.exports = {
   evaluate,
+  outputResult,
   scanForSecrets,
   isTestPath,
   SECRET_PATTERNS,

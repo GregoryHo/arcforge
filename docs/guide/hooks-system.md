@@ -17,7 +17,7 @@ session stops. What follows is what each one actually does to your session.
 | SessionStart | `inject-context` | A short summary of what carried over — activated instincts, pending actions, session aliases, and where your newest session archive is |
 | SessionStart | `session-start` | Nothing; it creates this session's record in the background |
 | UserPromptSubmit | `user-message-counter` | Nothing; it counts your messages |
-| PreToolUse | `secrets-guard` | A warning if an edit, a write, or a `git commit` command looks like it contains a credential |
+| PreToolUse | `secrets-guard` | A warning if an edit or a write looks like it contains a credential; a `git commit` that would add one is blocked |
 | PreToolUse | `observe-pre` | Nothing, unless you have enabled learning |
 | PostToolUse | `compact-suggester` | A suggestion to `/compact` once the session gets long |
 | PostToolUse | `observe-post` | Nothing, unless you have enabled learning |
@@ -30,29 +30,46 @@ Nine registrations, six hooks: session tracking accounts for three of them
 
 ## The ones you will actually see
 
-### `secrets-guard` — a warning, never a block
+### `secrets-guard` — warns on edits, blocks commits
 
 Before an `Edit` or `Write` lands, this hook scans the new content for credential
 shapes: AWS access keys, private-key headers, Slack and GitHub tokens, and
-hardcoded assignments like `api_key = "…"`. Before a `git commit` runs, it scans
-the command text itself — a credential typed into `-m`, for example — but not the
-content the commit stages. A credential that reached a file some other way (your
-editor, a script, a `Bash` command) and is then committed draws no warning.
+hardcoded assignments like `api_key = "…"`. On a hit you get a warning, and the
+edit goes ahead.
 
-On a hit you get a warning that names the *category* of finding. It never echoes
-the matched string, so the warning itself cannot leak the secret, and it never
-denies the tool call — you stay in control of what happens next.
+Before the agent runs a `git commit`, the hook scans the command text and the
+lines the commit would add: what is staged, what a `git add` in the same command
+is about to stage, and what `commit -a` or `commit <path>` picks up. On a hit the
+commit is **blocked**, and the agent is told which file, which kind of credential,
+and what to do:
 
-Lines and paths that look like tests, examples, or fixtures are exempt, so the
-usual false positives stay quiet.
+- Remove it and read the value from an environment variable. If the key is real,
+  rotate it.
+- If it is a genuine example, put a word such as `example`, `dummy` or `fake` on
+  that line, and commit again.
+- If neither fits, commit from your own terminal. The hook only sees commands the
+  agent runs.
+
+No message ever echoes the matched string, so it cannot leak the secret. Lines and
+paths that look like tests, examples, or fixtures are exempt, so the usual false
+positives stay quiet. Only added lines count: removing a key is never blocked.
+
+It blocks only when it is sure. It warns instead on a repository's first commit,
+during a merge, and when it cannot tell which directory or files are meant, as in
+`git add $FILES`. If the change is over 8 MiB, takes more than 3 seconds to read,
+or cannot be read, the commit goes ahead and you are told it was not fully checked.
+It does not read binary files, a message file passed with `-F`, or a commit made
+inside a script, and it knows only the credential shapes above — an unquoted
+`API_KEY=…` in a `.env` file is not one of them. Treat it as a safety net, not as
+a replacement for keeping secrets out of the repository.
 
 This is also the one of the six that runs on Codex CLI. There a file change
 is a single `apply_patch` call, and the hook scans the lines each added or
 updated file gains, with the same patterns and exemptions. Codex runs it only
 after you trust it — at the *Hooks need review* prompt the first time you start
 Codex after installing or upgrading arcforge, or later with `/hooks` — and
-shows the warning in the interactive TUI; `codex exec` reports only that the
-hook ran.
+shows a warning in the interactive TUI; `codex exec` reports only that the
+hook ran. A blocked commit shows in both, and the agent sees why.
 
 ### `speccing-pointer` — Codex CLI only
 
@@ -157,7 +174,7 @@ take the session down with it.
 
 This is why you will not see hook stack traces. Internal diagnostics go to
 stderr, where Claude Code discards them, and only deliberate user-facing messages
-(the credential warning, the compact suggestion, the session summary) reach you.
+(the credential messages, the compact suggestion, the session summary) reach you.
 
 ## Blocking versus advisory
 
@@ -166,9 +183,10 @@ call. Everything else is advisory by construction: `PostToolUse` fires after the
 work is done, and `SessionStart`, `PreCompact`, and `Stop` are not decision
 points at all.
 
-**No arcforge hook denies anything.** `secrets-guard` is the only one that could,
-and it is deliberately warn-only. The toolkit's position is that a false positive
-should cost you a sentence to read, not a blocked edit.
+**arcforge denies one thing: a `git commit` that would add a credential.** Edits and
+writes only warn, because there a false positive should cost you a sentence to read,
+not a blocked edit. A commit is different: once a key is in history, it has to be
+rotated.
 
 ## Blocking the session, and how arcforge avoids it
 
@@ -177,7 +195,8 @@ observation registrations are marked async precisely so their disk writes never
 join that path, and the session-start record is built asynchronously for the same
 reason. What is left on the synchronous path on every event is small and
 bounded: a scan of the text you were about to write, a counter increment, a
-context injection at the start.
+context injection at the start. A `git commit` also waits while its changes are
+read: usually 20 to 80 ms, and never more than about 3 seconds.
 
 Two costs are added each time the diary threshold trips — 10 messages or 50 tool
 calls since the last draft — on the Stop and PreCompact that trip it. The session
