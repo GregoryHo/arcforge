@@ -125,9 +125,14 @@ playbook in [`product/AGENTS.md`](AGENTS.md).
 
 ## Hooks
 
-- **secrets-guard-staged-scan** — scan the content a `git commit` stages, not
-  only the command string, measuring what reading the index costs on the
-  synchronous hook path first · needs: D-029.
+- ~~**secrets-guard-staged-scan**~~ — graduated into 6.7.0 (D-078).
+- **secrets-guard-more-shapes** — recognise the credential shapes the patterns
+  miss today. Read 2026-12-25 with made-up values, each returning no finding from
+  `scanForSecrets`: an unquoted assignment (`API_KEY=…`, `export API_KEY=…`, YAML
+  `api_key: …`), a JSON key (`"apiKey": "…"`, `"api_key": "…"`), a prefixed name
+  (`ANTHROPIC_API_KEY="…"`), and a bare `sk-ant-…` token. `apiKey = "…"` is found.
+  A wider pattern can now block a commit, so it needs its own false-positive read
+  over real history first, as D-078 did · needs: D-078.
 - ~~**session-continuity-injection**~~ — graduated into 6.5.0 (D-061).
 
 ## Obsidian

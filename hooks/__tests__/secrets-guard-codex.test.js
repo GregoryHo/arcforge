@@ -71,18 +71,21 @@ describe('secrets-guard codex patchToWrites', () => {
 
 describe('secrets-guard codex evaluateCodex', () => {
   it('warns on a secret added through apply_patch', () => {
-    const warning = evaluateCodex(
+    const { decision, message: warning } = evaluateCodex(
       codexPayload('apply_patch', patch('*** Add File: config.js', `+const k = '${AWS_KEY}';`)),
     );
-    assert.ok(warning, 'should warn');
+    assert.strictEqual(decision, 'warn');
     assert.ok(warning.includes('AWS access key id'));
     assert.ok(warning.includes('`config.js`'));
     assert.ok(!warning.includes(AWS_KEY), 'must never echo the secret');
   });
 
-  it('warns on a git commit command carrying a secret', () => {
-    const warning = evaluateCodex(codexPayload('Bash', `git commit -m "add ${AWS_KEY}"`));
-    assert.ok(warning?.includes('the git commit command'));
+  it('denies a git commit command carrying a secret', () => {
+    const { decision, message } = evaluateCodex(
+      codexPayload('Bash', `git commit -m "add ${AWS_KEY}"`),
+    );
+    assert.strictEqual(decision, 'deny');
+    assert.ok(message.includes('the command text'));
   });
 
   it('keeps main.js allowlists: test paths and allowlisted lines stay silent', () => {
@@ -115,7 +118,7 @@ describe('secrets-guard codex evaluateCodex', () => {
   });
 
   it('reports one warning per file when a patch leaks in two files', () => {
-    const warning = evaluateCodex(
+    const { message: warning } = evaluateCodex(
       codexPayload(
         'apply_patch',
         patch('*** Add File: a.js', `+k = '${AWS_KEY}'`, '*** Add File: b.js', `+k = '${AWS_KEY}'`),

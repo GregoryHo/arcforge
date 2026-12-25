@@ -127,7 +127,8 @@ that emits one target from the other.
 What each target gets is not symmetric, and that asymmetry is the contract:
 
 - **Skills port, and one hook; a second hook is Codex's own.** Every skill under `skills/core/` loads on
-  both hosts. `secrets-guard` runs on Codex too, warn-only, from
+  both hosts. `secrets-guard` runs on Codex too, with the same decisions (it warns on edits
+  and denies a commit that would add a credential, D-078), from
   `hooks/codex.json` through its own Codex entry, once the user trusts it
   (D-073). `speccing-pointer` runs only on Codex, from the same registry and
   under the same trust: it names the `speccing` skill at session start, because

@@ -8,15 +8,16 @@
 
 The hook layer runs around the events of a Claude Code session — start, prompt,
 tool use, compaction, stop — to maintain continuity (session records, compaction
-salvage, carried-over context), to warn before a credential lands in a file or
-commit, and to feed the learning loop once a user opts in. Its defining stance
+salvage, carried-over context), to warn before a credential lands in a file and
+stop a commit that would carry one, and to feed the learning loop once a user opts in. Its defining stance
 is restraint: a hook may decline its own job, but it must never take the session
-down, never block the user, and never observe them uninvited.
+down, never observe the user uninvited, and never block them, with one exception:
+a commit that would add a credential (B-3).
 
 ## Scope
 
 - **In scope:** the shipped hook set and its registrations; the fail-open
-  contract; the never-deny stance; the privacy gate; critical-path placement.
+  contract; the one deny and its limits; the privacy gate; critical-path placement.
 - **Out of scope:** what the learning loop does with observations
   ([learning](learning.md)); hook implementation and event mechanics
   (`docs/guide/hooks-system.md` teaches the surface; `.claude/rules/plugin.md`
@@ -43,8 +44,8 @@ down, never block the user, and never observe them uninvited.
   registers `secrets-guard`'s Codex entry and one Codex-only hook that is not part
   of this area's six, `speccing-pointer` (codex-harness B-2c, D-077). For
   `secrets-guard`, B-2 through B-5 hold there unchanged: the entry maps Codex's `apply_patch` payload onto the
-  Write/Edit inputs the scan already reads, the warning is the same, and nothing
-  is denied. It runs only after the Codex user trusts it, and its warning
+  Write/Edit inputs the scan already reads, and the warning and the deny are the
+  same. It runs only after the Codex user trusts it, and its warning
   renders in Codex's TUI, not in `codex exec` (codex-harness B-2b, D-073).
 
 ### Safety contract
@@ -53,16 +54,43 @@ down, never block the user, and never observe them uninvited.
   would have. Internal diagnostics go to stderr where the harness discards
   them; only deliberate user-facing messages (the credential warning, the
   compact suggestion, the session summary) ever reach the user.
-- **B-3 No hook denies anything.** Of the registered events only `PreToolUse`
-  could block a tool call, and the one hook there that scans content —
-  `secrets-guard` — is deliberately warn-only. The product position: a false
-  positive should cost the user a sentence to read, not a blocked edit.
-- **B-4 The credential warning cannot itself leak.** `secrets-guard` scans
-  edits, writes, and the text of a `git commit` command — not the content the
-  commit stages, which no hook reads (D-029) — for credential shapes and, on a
-  hit, names the *category* of finding — it MUST NOT echo the matched string.
-  Test-, example-, and fixture-shaped lines are exempt so routine false
-  positives stay quiet.
+- **B-3 One thing is denied: a commit that would add a credential (D-078).** Of
+  the registered events only `PreToolUse` can block a tool call. There
+  `secrets-guard` denies a Bash command that runs `git commit` when the command
+  text, or a line the commit would add, holds a credential shape (B-4). An edit
+  or a write is still only warned about: a false positive there should cost the
+  user a sentence to read, not a blocked edit, and the commit is the last point
+  before the key enters history.
+  - The deny carries a reason the agent reads: which file, which category, and
+    what to do — remove it and use an environment variable, rotate a real key,
+    or, for a genuine example, put an allowlisted word on that line.
+  - It never answers `ask`, which Codex does not support.
+  - It denies only what it is sure of. When the directory or a path cannot be
+    resolved (`cd "$DIR"`, `git add $FILES`), an earlier git command in the same
+    line changes the index or the files in a way it does not model, a merge is in
+    progress, or the branch has no commit yet, a hit is a warning.
+  - Everything it cannot read is allowed, with a notice that says so: not a
+    repository, a git error, more than 8 MiB, or 3 seconds spent.
+- **B-4 What is scanned, and the message cannot itself leak.** `secrets-guard`
+  scans edits, writes, the text of a `git commit` command, and the lines that
+  commit would add (D-078). On a hit it names the file and the *category* of
+  finding — it MUST NOT echo the matched string, and it cleans the file name.
+  Test-, example-, and fixture-shaped lines and paths are exempt so routine
+  false positives stay quiet.
+
+  The hook runs before the command does, so it works out from the command what
+  the commit will hold: what is staged; for a `git add` earlier in the same
+  line, the working-tree content of the paths it names (every change and every
+  new file not ignored, for `-A` or `.`); for `commit -a` and `commit <path>`,
+  the working tree against `HEAD`. It follows the session's directory, `cd`,
+  `git -C` and `bash -c`. Only added lines count, so removing a key, renaming
+  its file or moving it within one commit does not fire.
+
+  **Residual.** Not read: a message file (`-F <file>`), binary files, a git
+  alias, a commit made inside a script, and a file that an earlier part of the
+  same line writes — except text the command itself spells out, such as a heredoc.
+  An `if` or `||` is not evaluated: every `git add` in the line is taken to run, so
+  one that does not can hide a staged key whose file has since been cleaned.
 - **B-5 Hook input is untrusted.** Tool names, paths, and prompts arriving in
   hook events are treated as potentially adversarial — validated and sanitized
   before any filesystem or shell use (`.claude/rules/security.md`).
@@ -138,6 +166,13 @@ down, never block the user, and never observe them uninvited.
   transcript, starting at the first whole line in that window, and marks its
   result truncated when it did; above the bound the diary's tool and file
   lists are the window's, not the whole session's (#172, D-065).
+
+  From 6.7.0 a Bash command that runs `git commit`, and no other, also waits for
+  `secrets-guard` to read what it would add (B-4): two to five read-only git
+  calls. Measured as added time on the hook process, 20 runs each, macOS, M4:
+  21 ms median and 22 ms p95 for a one-line staged change, 78 and 82 for the
+  slowest small case (`git add -A` in a fresh clone), 64 and 66 for a 7 MB
+  staged diff. A read stops at 8 MiB or 3 s (D-078).
 - **B-9 The diary threshold counts every tool call (6.4.0).** The per-session
   tool count behind B-7's 50-call threshold gains exactly one for every
   PostToolUse, however many of those hooks run at the same moment, so a session
@@ -222,16 +257,16 @@ of its own (B-5).
 
 ## Decisions
 
-The warn-only and fail-open stances predate this log; their rationale is
-inline above (B-2, B-3). The error-handling tier that
+The fail-open stance predates this log; its rationale is
+inline above (B-2). The error-handling tier that
 implements fail-open is pinned in `.claude/rules/coding-standards.md`.
 
 - **D-010** — session capture depth: counts always, verbatim user prose only
   under the opt-in (B-6).
 - **D-009** — the enrichment run that B-6 gates is also unprivileged
   ([learning](learning.md) B-9).
-- **D-029** — B-4 says the guard scans the commit command, not the
-  committed content; a staged-content scan waits as a wish (B-4).
+- **D-029** — B-4 said the guard scans the commit command, not the
+  committed content; superseded by D-078 (B-4).
 - **D-031** — B-8 stopped promising where the last session left off;
   superseded by D-061 (B-8).
 - **D-061** — from 6.5.0 SessionStart names the project's newest session
@@ -246,4 +281,6 @@ implements fail-open is pinned in `.claude/rules/coding-standards.md`.
 - **D-065** — from 6.5.1 the diary transcript parse reads at most the
   transcript's last 8 MiB (B-7).
 - **D-073** — from 6.7.0 `secrets-guard` runs on Codex through
-  `hooks/codex.json`, warn-only as here (B-1b).
+  `hooks/codex.json`, with the same decisions as here (B-1b).
+- **D-078** — from 6.7.0 `secrets-guard` scans what a `git commit` would add and
+  denies the commit on a hit; edits and writes still only warn (B-3, B-4).

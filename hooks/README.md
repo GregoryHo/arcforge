@@ -11,8 +11,10 @@ hooks/
 ├── claude-code.json        # Hook registry (9 matcher-groups)
 ├── codex.json              # Codex registry: two hooks (D-073, D-077)
 ├── README.md
-├── secrets-guard/          # Warn-only scan for hardcoded credentials
+├── secrets-guard/          # Scan for hardcoded credentials: warns on edits, blocks commits
 │   ├── main.js
+│   ├── commit-plan.js      # Reads a command: which commits, after which git add
+│   ├── commit-scan.js      # Reads the lines those commits would add
 │   └── codex.js            # Codex entry: maps apply_patch, calls main.js
 ├── speccing-pointer/       # Codex only: names the speccing skill at session start
 │   └── codex.js
@@ -59,7 +61,7 @@ fails if either the declaration or the emptiness goes away.
 | SessionStart | `inject-context` | sync | Injects activated instincts, pending-action notices, and on startup or clear one line naming the newest session archive (never the previous session's record, never an archive's text) |
 | SessionStart | `session-start` | async | Initializes the session file, starts the observer daemon when learning is on |
 | UserPromptSubmit | `user-message-counter` | sync | Counts user messages (stdin passthrough) |
-| PreToolUse | `secrets-guard` | sync | Warn-only credential scan (never denies) |
+| PreToolUse | `secrets-guard` | sync | Credential scan: warns on an edit or write, denies a `git commit` that would add one |
 | PreToolUse | `observe-pre` | async | Captures the pre-tool observation |
 | PostToolUse | `compact-suggester` | sync | Shared diary tool-count + /compact suggestion |
 | PostToolUse | `observe-post` | async | Captures the post-tool observation |
@@ -74,12 +76,13 @@ fails if either the declaration or the emptiness goes away.
 ### Blocking vs advisory hooks
 
 Only PreToolUse can deny a tool call; everything else is advisory (PostToolUse
-cannot block, so its output only reminds). Today no shipped hook denies:
-`secrets-guard` is warn-only.
+cannot block, so its output only reminds). One shipped hook denies one thing:
+`secrets-guard`, a `git commit` that would add a credential (D-078).
 
 | Hook | Event | Channel | Blocking? |
 |------|-------|---------|-----------|
-| secrets-guard | PreToolUse | `systemMessage` | No — warns on credential shapes in Edit/Write content and `git commit` commands |
+| secrets-guard | PreToolUse | `permissionDecision: "deny"` with a reason for the agent | Yes — on a credential shape in a `git commit` command or in the lines it would add |
+| secrets-guard | PreToolUse | `systemMessage` | No — warns on credential shapes in Edit/Write content, and when a commit could not be fully checked |
 | compact-suggester | PostToolUse | `systemMessage` + model channel | No — increments the shared diary tool-count on every event; suggests /compact at 50, then every 25 |
 
 Every hook is **fail-open** (any internal error → allow) and a **no-op** outside
@@ -94,8 +97,9 @@ the user trusts it.
 
 The `secrets-guard` entry turns an `apply_patch` call into the Write/Edit inputs
 `main.js` scans, one per added or updated file, and passes `Bash` and every
-other payload through unchanged, so the warning and its allowlists are the
-same on both hosts. Codex shows the warning in its TUI, not in `codex exec`.
+other payload through unchanged, so the decisions and the allowlists are the
+same on both hosts. Codex shows a warning in its TUI, not in `codex exec`; a
+deny reaches the agent and shows in both.
 
 `speccing-pointer` prints one `additionalContext` line naming the `speccing` skill
 when the session's directory has a `product/specs` folder, and nothing otherwise.
